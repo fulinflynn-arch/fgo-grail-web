@@ -188,7 +188,6 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         if detail.get("atkMax"):
             result["atk_max"] = int(detail["atkMax"])
 
-        # 抓取官方從者頭像與立繪
         extra = detail.get("extraAssets") or {}
         faces = (extra.get("faces") or {}).get("ascension") or {}
         graphs = (extra.get("charaGraph") or {}).get("ascension") or {}
@@ -962,6 +961,38 @@ def on_use_seal(data):
     elif stype == "esc":
         st.escaped = True
         emit("private_msg", {"title": "🩸 令咒已發動", "body": f"本回合遭遇戰必逃成功（剩餘令咒：{st.command_seals}）"})
+    sync_room(code)
+
+@socketio.on("cast_master")
+def on_cast_master(data):
+    code, pid = data.get("code"), data.get("pid")
+    r = ROOMS.get(code)
+    st = r["states"].get(pid) if r else None
+    if not st or not st.alive or r["phase"] != "day":
+        return
+    if st.master_cd > 0 or st.master_active:
+        return emit("error_msg", {"msg": "御主魔術冷卻中，或本回合已發動過！"})
+    m = st.master
+    st.master_active = True
+    st.master_cd = max(1, m["cd"] - (1 if st.has_mc("atlas") else 0))
+    extra = ""
+    if m["id"] == "illya":
+        st.mp = min(st.max_mp, st.mp + 30)
+        extra = f"\n→ 立刻回復 +30 MP（目前 {st.mp}/{st.max_mp}）"
+    elif m["id"] == "kariya":
+        st.hp = max(1, st.hp - 12)
+        st.mp = min(st.max_mp, st.mp + 25)
+        extra = "\n→ 自損 12 HP，獲 +25 MP 與本回合攻擊 +25%"
+    elif m["id"] == "ritsuka":
+        st.mp = min(st.max_mp, st.mp + 15)
+        extra = "\n→ 獲得攻擊力 +25% 並回復 +15 MP"
+    elif m["id"] == "elmelloi2":
+        st.mp = min(st.max_mp, st.mp + 15)
+        others = [s for s in r["states"].values() if s.alive and s.pid != pid]
+        if others:
+            t = random.choice(others)
+            extra = f"\n→ 回復 +15 MP\n🔎 解析對象：{t.name}（{t.rarity}★ {t.servant_class}）"
+    emit("private_msg", {"title": f"🪄 發動御主魔術【{m['active_name']}】", "body": f"{m['active_desc']}{extra}"})
     sync_room(code)
 
 @socketio.on("disconnect")
