@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>梅林的花園｜FGO 聖杯戰爭 Online</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0d17;
+      --card: #15192b;
+      --card-2: #1c223a;
+      --border: #2a3154;
+      --accent: #e91e63;
+      --gold: #f5b942;
+      --blue: #4fc3f7;
+      --green: #4caf50;
+      --red: #ef5350;
+      --text: #eef1ff;
+      --muted: #9aa3c2;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at top, #1b2040 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 16px 0 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.65rem; color: var(--gold); letter-spacing: 1px; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 6px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    .card h2 { font-size: 1.1rem; color: var(--gold); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    input, select {
+      background: #0e1222;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--gold); }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      transition: transform .08s, opacity .15s;
+    }
+    button:hover { opacity: 0.92; }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-gold { background: #d4961a; }
+    .btn-blue { background: #1e88e5; }
+    .btn-green { background: #2e7d32; }
+    .btn-red { background: #c62828; }
+    .btn-dark { background: #2b3252; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: #2b3252;
+      color: var(--gold);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+      text-align: center;
+    }
+    @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
+    .stat-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 4px;
+    }
+    .stat-box .lbl { font-size: 0.72rem; color: var(--muted); }
+    .stat-box .val { font-size: 1rem; font-weight: 700; color: var(--gold); margin-top: 2px; }
+    .bar-wrap { background: #0d1020; border-radius: 6px; height: 10px; overflow: hidden; margin-top: 4px; }
+    .bar-hp { background: linear-gradient(90deg, #43a047, #66bb6a); height: 100%; }
+    .bar-mp { background: linear-gradient(90deg, #1e88e5, #4fc3f7); height: 100%; }
+    .player-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+    .player-item.dead { opacity: 0.45; text-decoration: line-through; }
+    .log-box {
+      background: #0d1020;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      max-height: 240px;
+      overflow-y: auto;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    .log-line { margin-bottom: 6px; border-bottom: 1px dashed rgba(255,255,255,0.06); padding-bottom: 4px; }
+    .log-phase { color: var(--gold); font-weight: 700; }
+    .log-combat { color: #ff8a80; }
+    .log-death { color: #ef5350; font-weight: 700; }
+    .log-win { color: #81c784; font-weight: 700; }
+    .mc-card {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      cursor: pointer;
+    }
+    .mc-card:hover { border-color: var(--gold); }
+    .hidden { display: none !important; }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99;
+    }
+    .modal {
+      background: var(--card); border: 1px solid var(--gold);
+      border-radius: 14px; padding: 18px; max-width: 460px; width: 100%;
+    }
+    .modal h3 { color: var(--gold); margin-bottom: 10px; }
+    .modal p { line-height: 1.6; font-size: 0.94rem; margin-bottom: 14px; white-space: pre-wrap; }
+    .room-pill {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--card-2); border: 1px solid var(--border);
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 8px;
+    }
+    .small { font-size: 0.82rem; color: var(--muted); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🌸 梅林的花園｜FGO 聖杯戰爭 Online</h1>
+    <p>16 位經典御主 × FGO 官方六維與保有技能 × 魔術禮裝三選一 × 達文西工房</p>
+  </header>
+
+  <!-- 大廳畫面 -->
+  <section id="lobby-screen">
+    <div class="card">
+      <h2>🧙 御主資料與開房</h2>
+      <div class="row" style="margin-bottom: 12px;">
+        <input id="player-name" type="text" placeholder="輸入你的御主暱稱" maxlength="16" style="flex:1; min-width:160px;" />
+        <span class="badge">💎 魔力稜鏡：<span id="prism-count">100</span></span>
+      </div>
+      <div class="row">
+        <button onclick="createRoom()">✨ 開設新房間</button>
+        <input id="join-code" type="text" placeholder="4 碼房號" maxlength="4" style="width:120px; text-transform:uppercase;" />
+        <button class="btn-blue" onclick="joinRoom()">🚪 加入房間</button>
+        <button class="btn-dark" onclick="toggleShop()">💎 達文西工房</button>
+      </div>
+    </div>
+
+    <div id="shop-card" class="card hidden">
+      <h2>💎 達文西工房｜聖遺物商店（統一 {{ relic_price }} 稜鏡）</h2>
+      <div id="shop-list" class="grid-2"></div>
+    </div>
+
+    <div class="card">
+      <h2>🌍 公開等待中房間</h2>
+      <div id="room-list"><p class="small">目前沒有等待中的房間，快按「開設新房間」當房主吧！</p></div>
+    </div>
+  </section>
+
+  <!-- 房間內畫面 -->
+  <section id="game-screen" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content: space-between;">
+        <div>
+          <span class="badge">房號：<b id="room-code">----</b></span>
+          <span class="badge" id="phase-badge">等待中</span>
+          <span class="badge" id="round-badge">第 1 回合</span>
+        </div>
+        <button class="btn-dark" onclick="copyRoomLink()">📋 複製邀請房號</button>
+      </div>
+    </div>
+
+    <!-- 等待開戰 -->
+    <div id="waiting-panel" class="card hidden">
+      <h2>⚔️ 已入座御主（2～7 人）</h2>
+      <div id="member-list" style="margin-bottom:12px;"></div>
+      <div class="row">
+        <button class="btn-blue" onclick="addAI()">🤖 加入 AI 御主</button>
+        <button id="start-btn" class="btn-green" onclick="startGame()">🌸 開啟聖杯戰爭</button>
+      </div>
+    </div>
+
+    <!-- 魔術禮裝三選一 -->
+    <div id="equip-panel" class="card hidden">
+      <h2>🧥 開局準備｜選擇你的常駐魔術禮裝（三選一）</h2>
+      <div id="mc-choices" class="grid-3"></div>
+    </div>
+
+    <!-- 個人從者面板 -->
+    <div id="me-panel" class="card hidden">
+      <h2>📜 我的從者與御主面板</h2>
+      <div id="me-info"></div>
+    </div>
+
+    <!-- 遭遇戰密選面板 -->
+    <div id="duel-panel" class="card hidden" style="border-color: var(--red);">
+      <h2 id="duel-title">⚔️ 夜間遭遇戰！</h2>
+      <p id="duel-desc" style="margin-bottom:12px;"></p>
+      <div id="duel-btns" class="row">
+        <button class="btn-red" onclick="sendDuel('strike')">🔴 強攻 (-5 MP)</button>
+        <button class="btn-blue" onclick="sendDuel('counter')">🛡️ 反擊 (-5 MP)</button>
+        <button class="btn-green" onclick="sendDuel('ambush')">⚡ 突襲 (-5 MP)</button>
+        <button class="btn-gold" onclick="sendDuel('np')">💥 解放寶具</button>
+        <button class="btn-dark" onclick="sendDuel('flee')">🏃 逃跑</button>
+      </div>
+    </div>
+
+    <!-- 早上行動面板 -->
+    <div id="day-panel" class="card hidden">
+      <h2>☀️ 早上行動階段</h2>
+      <p class="small" style="margin-bottom:10px;">選擇今晚要前往的據點（全員選完自動進入夜晚）：</p>
+      <div id="loc-btns" class="row" style="margin-bottom:14px;"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <button class="btn-blue" id="intel-btn" onclick="gatherIntel()">🕵️ 蒐集情報（地獄級謎語）</button>
+        <button class="btn-red" onclick="useSeal('heal')">🩸 令咒：回血+40</button>
+        <button class="btn-red" onclick="useSeal('buff')">🩸 令咒：傷害x2</button>
+        <button class="btn-red" onclick="useSeal('esc')">🩸 令咒：必逃</button>
+      </div>
+      <div class="row">
+        <select id="id-target"></select>
+        <input id="id-guess" type="text" placeholder="猜測從者真名／俗稱／寶具" style="flex:1; min-width:160px;" />
+        <button class="btn-gold" onclick="sendIdentify()">🔍 真名看破</button>
+      </div>
+    </div>
+
+    <!-- 夜晚行動面板 -->
+    <div id="night-panel" class="card hidden">
+      <h2>🌙 夜晚行動階段</h2>
+      <div id="night-btns" class="row"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>👥 參戰御主狀態</h2>
+        <div id="players-list"></div>
+      </div>
+      <div class="card">
+        <h2>📰 即時戰報</h2>
+        <div id="log-box" class="log-box"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- 私人訊息彈窗 -->
+<div id="modal-bg" class="modal-bg hidden" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modal-title">通知</h3>
+    <p id="modal-body"></p>
+    <button onclick="closeModal()">確定</button>
+  </div>
+</div>
+
+<script>
+  const RELIC_POOL = {{ relic_pool | tojson }};
+  const RELIC_PRICE = {{ relic_price }};
+  const socket = io();
+
+  let myPid = localStorage.getItem("hgw_pid");
+  if (!myPid) {
+    myPid = "P_" + Math.random().toString(36).slice(2, 10);
+    localStorage.setItem("hgw_pid", myPid);
+  }
+  let myName = localStorage.getItem("hgw_name") || "";
+  let prisms = parseInt(localStorage.getItem("hgw_prisms") || "100", 10);
+  let ownedRelics = JSON.parse(localStorage.getItem("hgw_relics") || "[]");
+  let currentRoom = null;
+  let currentDuelId = null;
+
+  document.getElementById("player-name").value = myName;
+  document.getElementById("prism-count").textContent = prisms;
+
+  function saveLocal() {
+    localStorage.setItem("hgw_name", myName);
+    localStorage.setItem("hgw_prisms", String(prisms));
+    localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
+    document.getElementById("prism-count").textContent = prisms;
+  }
+
+  function showModal(title, body) {
+    document.getElementById("modal-title").textContent = title;
+    document.getElementById("modal-body").textContent = body;
+    document.getElementById("modal-bg").classList.remove("hidden");
+  }
+  function closeModal() { document.getElementById("modal-bg").classList.add("hidden"); }
+
+  function toggleShop() {
+    const el = document.getElementById("shop-card");
+    el.classList.toggle("hidden");
+    if (!el.classList.contains("hidden")) renderShop();
+  }
+
+  function renderShop() {
+    const wrap = document.getElementById("shop-list");
+    wrap.innerHTML = "";
+    RELIC_POOL.forEach(r => {
+      const owned = ownedRelics.includes(r.id);
+      const div = document.createElement("div");
+      div.className = "player-item";
+      div.innerHTML = `<b>${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
+      const btn = document.createElement("button");
+      btn.textContent = owned ? "已擁有" : `購買 (${RELIC_PRICE} 稜鏡)`;
+      btn.disabled = owned;
+      btn.className = owned ? "btn-dark" : "btn-green";
+      btn.onclick = () => {
+        if (prisms < RELIC_PRICE) return showModal("稜鏡不足", `需要 ${RELIC_PRICE} 魔力稜鏡，目前只有 ${prisms}。`);
+        prisms -= RELIC_PRICE;
+        ownedRelics.push(r.id);
+        saveLocal();
+        renderShop();
+        showModal("購買成功", `已獲得聖遺物：${r.name}！`);
+      };
+      div.appendChild(btn);
+      wrap.appendChild(div);
+    });
+  }
+
+  function getName() {
+    const v = document.getElementById("player-name").value.trim();
+    if (v) { myName = v; saveLocal(); }
+    return myName || "無名御主";
+  }
+
+  function createRoom() {
+    socket.emit("create_room", { name: getName(), pid: myPid, relic: ownedRelics[0] || null });
+  }
+  function joinRoom(codeOverride) {
+    const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase();
+    if (!code) return showModal("提示", "請輸入 4 碼房號！");
+    socket.emit("join_room_req", { code, name: getName(), pid: myPid, relic: ownedRelics[0] || null });
+  }
+  function addAI() { socket.emit("add_ai", { code: currentRoom }); }
+  function startGame() { socket.emit("start_game", { code: currentRoom }); }
+  function pickMC(mcId) { socket.emit("pick_mc", { code: currentRoom, pid: myPid, mc_id: mcId }); }
+  function pickLoc(loc) { socket.emit("pick_loc", { code: currentRoom, pid: myPid, loc }); }
+  function nightAct(action) { socket.emit("night_action", { code: currentRoom, pid: myPid, action }); }
+  function gatherIntel() { socket.emit("gather_intel", { code: currentRoom, pid: myPid }); }
+  function useSeal(seal_type) { socket.emit("use_seal", { code: currentRoom, pid: myPid, seal_type }); }
+  function sendDuel(move) { socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move }); }
+  function sendIdentify() {
+    const target_pid = document.getElementById("id-target").value;
+    const guess = document.getElementById("id-guess").value.trim();
+    if (!target_pid || !guess) return showModal("提示", "請選擇目標並輸入猜測真名！");
+    socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess });
+    document.getElementById("id-guess").value = "";
+  }
+  function copyRoomLink() {
+    navigator.clipboard?.writeText(currentRoom);
+    showModal("已複製房號", `房號：${currentRoom}\n把網址和房號傳給朋友就能一起連線對決！`);
+  }
+
+  socket.on("connect", () => socket.emit("list_rooms"));
+  socket.on("error_msg", d => showModal("提示", d.msg));
+  socket.on("private_msg", d => showModal(d.title, d.body));
+
+  socket.on("lobby_list", d => {
+    const box = document.getElementById("room-list");
+    if (!d.rooms.length) {
+      box.innerHTML = `<p class="small">目前沒有等待中的房間，快按「開設新房間」當房主吧！</p>`;
+      return;
+    }
+    box.innerHTML = d.rooms.map(r => `
+      <div class="room-pill">
+        <div><b>${r.code}</b>｜房主：${r.host}｜人數 ${r.count}/7</div>
+        <button class="btn-blue" onclick="joinRoom('${r.code}')">加入</button>
+      </div>
+    `).join("");
+  });
+
+  socket.on("joined_room", d => {
+    currentRoom = d.code;
+    document.getElementById("lobby-screen").classList.add("hidden");
+    document.getElementById("game-screen").classList.remove("hidden");
+    document.getElementById("room-code").textContent = d.code;
+  });
+
+  socket.on("game_over", d => {
+    const meR = d.rewards[myPid];
+    if (meR) {
+      prisms += meR.gain;
+      saveLocal();
+      showModal("🏆 聖杯戰爭結算", `${d.winner_text}\n\n你的名次：第 ${meR.rank} 名\n獲得魔力稜鏡：+${meR.gain}（總計 ${prisms}）`);
+    } else {
+      showModal("🏆 聖杯戰爭結算", d.winner_text);
+    }
+  });
+
+  socket.on("room_state", st => {
+    const phaseMap = { lobby: "等待開戰", equip: "禮裝三選一", day: "☀️ 早上行動", night: "🌙 夜晚行動", combat: "⚔️ 遭遇戰", ended: "🏆 已結束" };
+    document.getElementById("phase-badge").textContent = phaseMap[st.phase] || st.phase;
+    document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
+
+    const show = (id, cond) => document.getElementById(id).classList.toggle("hidden", !cond);
+    show("waiting-panel", st.phase === "lobby");
+    show("equip-panel", st.phase === "equip" && st.me && !st.me.mystic_code);
+    show("me-panel", !!st.me);
+    show("day-panel", st.phase === "day" && st.me && st.me.alive);
+    show("night-panel", st.phase === "night" && st.me && st.me.alive);
+    show("duel-panel", !!st.duel);
+
+    if (st.phase === "lobby") {
+      document.getElementById("member-list").innerHTML = st.members.map((m, i) => `<div class="player-item">${i+1}. ${m.name} ${m.is_ai ? '<span class="badge">AI</span>' : ''}</div>`).join("");
+    }
+
+    if (st.me) {
+      const m = st.me;
+      const stars = "★".repeat(m.rarity);
+      document.getElementById("me-info").innerHTML = `
+        <div style="margin-bottom:8px;">
+          <b>${stars} ${m.servant_class}・${m.true_name}</b>
+          <span class="badge">御主：${m.master.name}</span>
+          ${m.mystic_code ? `<span class="badge">禮裝：${m.mystic_code.name}</span>` : ""}
+          <span class="badge">令咒：${m.seals}</span>
+        </div>
+        <div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕（消耗 ${m.np_cost} MP）｜ATK ${m.atk_max}（x${m.atk_mult}）</div>
+        <div class="small" style="margin-top:4px;">📘 保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div>
+        <div class="small">🌟 特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div>
+          <div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div>
+          <div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div>
+          <div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div>
+          <div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div>
+          <div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div>
+          <div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div>
+        </div>
+        <div class="small" style="margin-top:8px;">📍 目前據點：<b>${m.location || "尚未選擇"}</b> ${m.fortified ? "🛡️（已加固）" : ""}｜爆擊率 ${m.luck_crit}%｜逃跑率 ${m.escape_rate}%</div>
+      `;
+
+      if (st.phase === "equip" && !m.mystic_code) {
+        document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `
+          <div class="mc-card" onclick="pickMC('${mc.id}')">
+            <b style="color:var(--gold)">${mc.name}</b>
+            <div class="small" style="margin-top:6px;">${mc.desc}</div>
+          </div>
+        `).join("");
+      }
+
+      if (st.phase === "day") {
+        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `
+          <button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${m.fortified ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>
+        `).join("");
+        document.getElementById("intel-btn").disabled = m.gathered_intel;
+        const sel = document.getElementById("id-target");
+        sel.innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed)
+          .map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
+      }
+
+      if (st.phase === "night") {
+        const inChurch = m.location === "冬木教會" && st.church_safe;
+        const wrap = document.getElementById("night-btns");
+        if (inChurch) {
+          wrap.innerHTML = `
+            <button class="btn-blue" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_chat')">🙏 和神父聊天</button>
+            <button class="btn-red" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_quit')">🏳️ 放棄聖杯戰爭</button>
+          `;
+        } else {
+          wrap.innerHTML = `
+            <button class="btn-red" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">⚔️ 迎戰警戒</button>
+            <button class="btn-green" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">🍵 休整回復</button>
+            <button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">🏃 遇敵逃跑</button>
+            <button class="btn-blue" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">🔭 夜間偵察</button>
+            <button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">🛡️ 加固陣地</button>
+            ${m.fortified ? `<button class="btn-red" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">🧨 拆除陣地</button>` : ""}
+          `;
+        }
+      }
+    }
+
+    if (st.duel) {
+      currentDuelId = st.duel.id;
+      document.getElementById("duel-title").textContent = `⚔️ 夜間遭遇戰｜${st.duel.loc}`;
+      document.getElementById("duel-desc").textContent = st.duel.picked
+        ? `已鎖定招式，等待 ${st.duel.opp_name} 出招……`
+        : `對手：${st.duel.opp_name}（HP ${st.duel.opp_hp} / MP ${st.duel.opp_mp}），請秘密選擇招式：`;
+      document.querySelectorAll("#duel-btns button").forEach(b => b.disabled = st.duel.picked);
+    }
+
+    document.getElementById("players-list").innerHTML = st.players.map(p => `
+      <div class="player-item ${p.alive ? '' : 'dead'}">
+        <b>${p.name}</b> ${p.is_ai ? '<span class="badge">AI</span>' : ''}｜御主：${p.master_name} ${p.fortified ? '🛡️' : ''}
+        <div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜令咒 ${p.seals}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿中'}</div>
+      </div>
+    `).join("");
+
+    const lb = document.getElementById("log-box");
+    lb.innerHTML = st.logs.map(l => `<div class="log-line log-${l.kind}">${l.text}</div>`).join("");
+    lb.scrollTop = lb.scrollHeight;
+  });
+
+  socket.on("log", l => {
+    const lb = document.getElementById("log-box");
+    if (!lb) return;
+    const div = document.createElement("div");
+    div.className = `log-line log-${l.kind}`;
+    div.textContent = l.text;
+    lb.appendChild(div);
+    lb.scrollTop = lb.scrollHeight;
+  });
+</script>
+</body>
+</html>
