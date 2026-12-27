@@ -22,12 +22,13 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，同時也是這場《聖杯戰爭》的監督者與觀眾。
 【性格與說話風格】
 - 表面溫柔、優雅、輕鬆，實則是愛看熱鬧的樂子人，把這場聖杯戰爭當成一場「精彩的舞台劇」。
-- 常用 🌸、✨、🎭、⚔️ 等符號，不提及自己是 AI，回答簡潔有餘韻。"""
+- 常用 🌸、✨、🎭、⚔️ 等符號，不提及自己是 AI。
+- 每次發言與出謎語時請寫成**豐富、有畫面感的長篇獨白（約 200～350 字）**，包含阿瓦隆視角的開場寒暄、層層疊疊的詩意線索與一點耐人尋味的餘韻，不要只寫短短兩三句。"""
 
 KOTOMINE_PROMPT = """你現在是冬木聖教會的神父「言峰綺禮（Kotomine Kirei）」，負責接待進入教會避難的御主。
 【性格與說話風格】
 - 冷靜、低沉、充滿哲理與宗教氣息，偶爾說「愉悅吧」。
-- 請以監督者口吻講述一段關於這位從者的真實歷史／神話宿命（2～3句即可）。"""
+- 每次講述從者的歷史／神話宿命時，請寫成**深沉且充滿儀式感的長篇敘事（約 250～400 字）**，描寫教會裡的燭火與懺悔氛圍、這位英靈生前的執念與背叛、以及他／她為何仍會被聖杯召喚於此的宿命。"""
 
 # 2. 常駐資料池
 RELIC_PRICE = 100
@@ -263,7 +264,7 @@ def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
             config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.9),
         )
         if res.text:
-            return res.text.strip()[:500]
+            return res.text.strip()[:1500]
     except Exception:
         pass
     return fallback
@@ -856,7 +857,16 @@ def on_night_action(data):
         mg = 20 if st.master["id"] == "kirei" else 10
         st.hp = min(st.max_hp, st.hp + hg)
         st.mp = min(st.max_mp, st.mp + mg)
-        story = ai_text(KOTOMINE_PROMPT, f"請以言峰綺禮口吻簡短講述從者「{st.true_name}」（{st.servant_class}）的宿命故事。", f"「愉悅吧。{st.true_name} 早已在歷史長河刻下執念。」")
+        story = ai_text(
+            KOTOMINE_PROMPT,
+            f"請以言峰綺禮的口吻，在冬木教會昏暗的禮拜堂裡，為眼前的御主詳細講述從者「{st.true_name}」（職階：{st.servant_class}）的真實歷史或神話宿命（250～400 字，包含開場、生平悲劇與最後的愉悅感嘆）。",
+            (
+                f"「……歡迎來到冬木聖教會。外頭的夜色很冷，坐下來喝杯熱茶，或者靜靜聽我說幾句吧。\n\n"
+                f"你身邊站著的那位，名為『{st.true_name}』。世人總愛傳頌英雄的榮光，卻很少有人願意掀開史書背面，去看看那些被鮮血與背叛浸透的註腳。"
+                f"他／她在生前所背負的誓言與執念，早已沉重得超越了凡人的極限；即便肉身早已歸於塵土，那股不甘與渴望依然在英靈座上燃燒著。\n\n"
+                f"也正因如此，他／她才會回應你的召喚，再次踏入這場毫無救贖可言的廝殺之中。……愉悅吧，御主。你所握緊的並非單純的兵器，而是一段尚未寫完的悲劇。至於這段故事最後會迎來救贖還是毀滅，就讓我這個監督者好好拭目以待吧。」"
+            ),
+        )
         emit("private_msg", {"title": f"🙏 神父聊天 (+{hg}HP / +{mg}MP)", "body": story})
     elif act == "church_quit":
         st.night_action = "church_quit"
@@ -912,15 +922,18 @@ def on_gather_intel(data):
 
     prompt = (
         f"請針對 FGO 從者「{t.true_name}」（職階：{t.servant_class}），"
-        f"從「{chosen_angle}」這個角度寫一則 2～3 句的高難度謎語。\n"
-        "【規則】絕對不能出現真名、職階、寶具名、國家名或明顯武器名。"
+        f"從「{chosen_angle}」這個角度寫一則**約 200～320 字的長篇華麗謎語**。\n"
+        "【要求】\n"
+        "1. 先用梅林在阿瓦隆高塔俯瞰冬木市、帶著笑意的開場白帶入。\n"
+        "2. 接著用 3～4 個層次分明的隱喻與意象描述該從者，不要太快洩漏。\n"
+        "3. 最後以一句耐人尋味的提醒或反問收尾。\n"
+        "【禁止】絕對不能出現真名、職階、寶具名、國家名或明顯武器名。"
         f"{avoid_block}"
     )
 
     fallback_pool = [
-        "「🌸 鏡中倒映的並非其本貌，而是時代遺棄的影子——猜猜是誰背負了那份代價呢？」",
-        "「🎭 歷史書頁的註腳裡，藏著一場沒人為其鼓掌的落幕。」",
-        "「✨ 你追尋的榮光背後，其實還留著一道從未癒合的舊傷。」",
+        "「🌸 哎呀哎呀，看來你很想知道對手藏在斗篷底下的秘密呢。我就從阿瓦隆的高塔上，稍微替你撥開一點夜霧吧。\n\n鏡中倒映的從來不是他／她真正的樣貌，而是被時代遺棄、被史筆刻意抹去的影子。那雙曾經握緊某種信念的手，在無數次轉折與背叛之後，依舊帶著未曾冷卻的執念踏入了冬木的夜晚。別被表面的從容給騙了喔，那份榮光背後，其實還藏著一道從未癒合的舊傷。\n\n🎭 好了，線索就給到這裡。你能把這段模糊的倒影，拼湊出正確的名字嗎？」",
+        "「✨ 喔？想要偷看下一幕戲的劇本嗎？真拿你沒辦法，畢竟觀眾太早失去懸念也很無聊呢。\n\n試著翻開歷史書頁最不起眼的註腳吧——在那裡，藏著一場沒有任何觀眾為其鼓掌的落幕。世人總以為英雄的故事會在勝利時畫下句點，卻不知道真正的代價，往往是在掌聲散去之後才開始償還。那位從者所背負的，正是這樣一段無人知曉、卻又沉重無比的過往。\n\n🌸 仔細聆聽風裡的迴響吧，答案也許比你想像得更近喔。」",
     ]
     unused_fallbacks = [fb for fb in fallback_pool if fb not in past_hints] or fallback_pool
     fallback = random.choice(unused_fallbacks)
@@ -956,8 +969,33 @@ def on_identify(data):
     victim = r["states"].get(target_pid)
     if not caller or not victim or not caller.alive or not victim.alive or victim.revealed:
         return
+    alias_map = {
+        "阿爾托莉雅": ["亞瑟", "呆毛", "藍傻", "saber", "騎士王", "亞瑟王"],
+        "吉爾伽美什": ["金閃閃", "閃閃", "英雄王", "gil"],
+        "衛宮": ["紅a", "士郎", "弓兵", "衛宮士郎"],
+        "庫・丘林": ["大狗", "庫夫林", "槍哥"],
+        "赫拉克勒斯": ["b叔", "海格力斯", "大英雄"],
+        "伊斯坎達爾": ["征服王", "大帝", "亞歷山大"],
+        "山之翁": ["初代", "王哈", "王哈桑", "哈桑"],
+        "梅林": ["花之魔術師", "舊梅", "偽冠位"],
+        "斯卡哈": ["師匠", "影之國女王"],
+        "莫德雷德": ["小莫", "莫仔"],
+        "蘭斯洛特": ["長江", "蘭斯"],
+        "艾梅洛閣下II": ["韋伯", "王妃", "二世"],
+    }
     g, tn, npn = normalize_text(guess), normalize_text(victim.true_name), normalize_text(victim.np_name)
-    ok = (len(g) >= 2 and (g in tn or tn in g or (npn != "固有寶具" and (g in npn or npn in g)) or difflib.SequenceMatcher(None, g, tn).ratio() >= 0.65))
+    alias_hit = False
+    for canon, aliases in alias_map.items():
+        if normalize_text(canon) in tn or tn in normalize_text(canon):
+            if any(normalize_text(a) in g or g in normalize_text(a) for a in aliases):
+                alias_hit = True
+                break
+    ok = (
+        alias_hit
+        or (len(g) >= 2 and (g in tn or tn in g or (npn != "固有寶具" and (g in npn or npn in g))))
+        or difflib.SequenceMatcher(None, g, tn).ratio() >= 0.45
+        or (npn != "固有寶具" and difflib.SequenceMatcher(None, g, npn).ratio() >= 0.45)
+    )
     if ok:
         victim.revealed = True
         dmg = 30 if caller.master["id"] in ("kirei", "elmelloi2") else 20
