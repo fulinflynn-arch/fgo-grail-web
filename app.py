@@ -61,7 +61,7 @@ MYSTIC_CODE_POOL = [
     {"id": "royal_brand", "name": "王室品牌", "desc": "開局最大 MP 上限 +10，遭遇戰基礎傷害 +8。"},
 ]
 
-# 如要幫御主放上自己的圖片，直接在對應的 "img": "" 填入圖片網址即可
+# 如要幫御主放上自己的圖片，將圖片上傳至 static/masters/ 並把對應的 "img" 填入 "/static/masters/檔名.png" 即可
 MASTER_POOL = [
     {"id": "rin", "name": "遠坂凜", "series": "Fate/stay night", "img": "", "passive_name": "才女的魔術迴路", "passive_desc": "最大魔力上限提升至 120 MP。", "active_name": "寶石爆破", "active_desc": "本回合遭遇戰額外造成 +25 固定傷害。", "cd": 3},
     {"id": "shirou", "name": "衛宮士郎", "series": "Fate/stay night", "img": "", "passive_name": "強化", "passive_desc": "遭遇戰普通攻擊基礎傷害 +10%。", "active_name": "熾天覆七重圓環", "active_desc": "下一次遭遇戰受到的傷害降低至 30%。", "cd": 4},
@@ -344,6 +344,7 @@ class PlayerState:
         self.np_buff = False
         self.escaped = False
         self.gathered_intel = False
+        self.intel_history: dict[str, list[str]] = {}
         self.night_action = None
         self.church_streak = 0
 
@@ -890,11 +891,43 @@ def on_gather_intel(data):
         return
     st.gathered_intel = True
     t = random.choice(others)
-    riddle = ai_text(
-        MERLIN_PROMPT,
-        f"請針對 FGO 從者「{t.true_name}」（{t.servant_class}）寫一則 2～3 句高難度謎語，絕對不能出現真名、職階或寶具名。",
-        "「🌸 鏡中倒映的並非其本貌，而是時代遺棄的影子——猜猜是誰背負了那份代價呢？」",
+
+    past_hints = st.intel_history.get(t.pid, [])
+    angles = [
+        "生平的某個冷門轉折或失敗",
+        "敵人或宿敵眼中的他/她",
+        "一件象徵性的物品、色彩或數字（不要直接點名寶具）",
+        "死前的遺憾或結局後的傳聞",
+        "一個與其身分完全相反的哲學悖論",
+    ]
+    chosen_angle = random.choice(angles)
+
+    avoid_block = ""
+    if past_hints:
+        joined = "\n".join(f"- {h}" for h in past_hints[-4:])
+        avoid_block = (
+            "\n【禁止重複】以下是先前已經給過的提示，這次**絕對不能**使用相同的比喻、意象、事件或句型，必須換一個全新的切入角度：\n"
+            f"{joined}"
+        )
+
+    prompt = (
+        f"請針對 FGO 從者「{t.true_name}」（職階：{t.servant_class}），"
+        f"從「{chosen_angle}」這個角度寫一則 2～3 句的高難度謎語。\n"
+        "【規則】絕對不能出現真名、職階、寶具名、國家名或明顯武器名。"
+        f"{avoid_block}"
     )
+
+    fallback_pool = [
+        "「🌸 鏡中倒映的並非其本貌，而是時代遺棄的影子——猜猜是誰背負了那份代價呢？」",
+        "「🎭 歷史書頁的註腳裡，藏著一場沒人為其鼓掌的落幕。」",
+        "「✨ 你追尋的榮光背後，其實還留著一道從未癒合的舊傷。」",
+    ]
+    unused_fallbacks = [fb for fb in fallback_pool if fb not in past_hints] or fallback_pool
+    fallback = random.choice(unused_fallbacks)
+
+    riddle = ai_text(MERLIN_PROMPT, prompt, fallback)
+    st.intel_history.setdefault(t.pid, []).append(riddle)
+
     emit("private_msg", {"title": f"🕵️ 情報謎語（關於 {t.name}）", "body": riddle})
     sync_room(code)
 
