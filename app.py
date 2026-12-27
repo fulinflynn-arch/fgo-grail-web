@@ -61,23 +61,24 @@ MYSTIC_CODE_POOL = [
     {"id": "royal_brand", "name": "王室品牌", "desc": "開局最大 MP 上限 +10，遭遇戰基礎傷害 +8。"},
 ]
 
+# 如要幫御主放上自己的圖片，直接在對應的 "img": "" 填入圖片網址即可
 MASTER_POOL = [
-    {"id": "rin", "name": "遠坂凜", "series": "Fate/stay night", "passive_name": "才女的魔術迴路", "passive_desc": "最大魔力上限提升至 120 MP。", "active_name": "寶石爆破", "active_desc": "本回合遭遇戰額外造成 +25 固定傷害。", "cd": 3},
-    {"id": "shirou", "name": "衛宮士郎", "series": "Fate/stay night", "passive_name": "強化", "passive_desc": "遭遇戰普通攻擊基礎傷害 +10%。", "active_name": "熾天覆七重圓環", "active_desc": "下一次遭遇戰受到的傷害降低至 30%。", "cd": 4},
-    {"id": "kiritsugu", "name": "衛宮切嗣", "series": "Fate/Zero", "passive_name": "切斷與結合", "passive_desc": "對 Caster 或已加固陣地傷害 +20%；真名看破失敗只扣 7 HP。", "active_name": "固有時御・二倍速", "active_desc": "本回合逃跑成功率 100%；迎戰則普通攻擊 +30%。", "cd": 3},
-    {"id": "illya", "name": "伊莉雅絲菲爾", "series": "Fate/stay night", "passive_name": "壓倒性的魔力儲備", "passive_desc": "開局共 4 劃令咒，休整回復 MP 額外 +10。", "active_name": "緊急魔力供給", "active_desc": "立刻為從者灌注 +30 MP。", "cd": 3},
-    {"id": "kayneth", "name": "肯尼斯", "series": "Fate/Zero", "passive_name": "降靈科的魔術工房", "passive_desc": "加固陣地額外多減傷 15%，且加固額外 +5 MP。", "active_name": "月靈髓液・自動防禦", "active_desc": "下一場遭遇戰減傷 60%。", "cd": 3},
-    {"id": "kariya", "name": "間桐雁夜", "series": "Fate/Zero", "passive_name": "以命換魔", "passive_desc": "解放寶具消耗 MP 減少 15。", "active_name": "血肉代償", "active_desc": "自損 12 HP，獲 +25 MP 與本回合攻擊 +25%。", "cd": 2},
-    {"id": "sakura", "name": "間桐櫻", "series": "Fate/stay night", "passive_name": "黑聖杯的餘波", "passive_desc": "造成傷害時額外吸取對手 5 MP 並回 5 HP。", "active_name": "影之吞噬", "active_desc": "命中後額外扣除對手 20 MP 並封印其下回合寶具。", "cd": 3},
-    {"id": "bazett", "name": "巴澤特", "series": "Fate/hollow ataraxia", "passive_name": "傳承保菌者", "passive_desc": "選擇「反擊」獲勝或平手時傷害 +30%。", "active_name": "逆光劍（Fragarach）", "active_desc": "對手解放攻擊寶具時反制造成 35 固定傷害。", "cd": 4},
-    {"id": "kirei", "name": "言峰綺禮", "series": "Fate/stay night", "passive_name": "愉悅的監督者", "passive_desc": "冬木教會聊天回復翻倍，真名看破動搖傷害 +10。", "active_name": "黑鍵・八極拳", "active_desc": "本回合遭遇戰額外造成 +20 固定傷害。", "cd": 3},
-    {"id": "sisigou", "name": "獅子劫界離", "series": "Fate/Apocrypha", "passive_name": "死靈魔術師", "passive_desc": "淘汰對手時回復 +20 HP / +20 MP。", "active_name": "死靈・散彈爆破", "active_desc": "追加 +20 傷害並震碎對方加固陣地。", "cd": 3},
-    {"id": "amakusa", "name": "天草四郎時貞", "series": "Fate/Apocrypha", "passive_name": "洗禮詠唱", "passive_desc": "受真名看破傷害減半；25% 避開夜間偵察。", "active_name": "雙腕・零次集束", "active_desc": "無視猜拳克制；未遇敵則額外 +15HP/+15MP。", "cd": 4},
-    {"id": "ritsuka", "name": "藤丸立香", "series": "Fate/Grand Order", "passive_name": "迦勒底的羈絆", "passive_desc": "休整與神父聊天回復量額外 +5HP/+5MP。", "active_name": "決戰用禮裝・全體強化", "active_desc": "本回合攻擊 +25% 並回 +15 MP。", "cd": 3},
-    {"id": "wodime", "name": "基什塔利亞・沃戴姆", "series": "Fate/Grand Order", "passive_name": "天體科領隊", "passive_desc": "夜間偵察無視 Assassin 氣息遮斷。", "active_name": "流星一條", "active_desc": "本回合遭遇戰追加 +30 固定傷害。", "cd": 4},
-    {"id": "hakuno", "name": "岸波白野", "series": "Fate/EXTRA", "passive_name": "月之解析", "passive_desc": "遭遇戰後自動解析對手 MP 與千里眼/陣地作成。", "active_name": "禮裝切換・緊急迴避", "active_desc": "本回合遭遇戰減傷 50%。", "cd": 3},
-    {"id": "flat", "name": "弗拉特・埃斯卡爾朵斯", "series": "Fate/strange Fake", "passive_name": "規則外天才", "passive_desc": "情報時 30% 機率額外看穿職階或星數。", "active_name": "超規外魔術駭入", "active_desc": "追加 +15 傷害並有 50% 使對手御主 CD+1。", "cd": 3},
-    {"id": "elmelloi2", "name": "艾梅洛閣下II", "series": "事件簿", "passive_name": "剝離與解構", "passive_desc": "情報無視隱蔽；真名看破 +10 傷，失敗只扣 10 HP。", "active_name": "真名解析", "active_desc": "解析 1 位隨機存活對手並回復 +15 MP。", "cd": 4},
+    {"id": "rin", "name": "遠坂凜", "series": "Fate/stay night", "img": "", "passive_name": "才女的魔術迴路", "passive_desc": "最大魔力上限提升至 120 MP。", "active_name": "寶石爆破", "active_desc": "本回合遭遇戰額外造成 +25 固定傷害。", "cd": 3},
+    {"id": "shirou", "name": "衛宮士郎", "series": "Fate/stay night", "img": "", "passive_name": "強化", "passive_desc": "遭遇戰普通攻擊基礎傷害 +10%。", "active_name": "熾天覆七重圓環", "active_desc": "下一次遭遇戰受到的傷害降低至 30%。", "cd": 4},
+    {"id": "kiritsugu", "name": "衛宮切嗣", "series": "Fate/Zero", "img": "", "passive_name": "切斷與結合", "passive_desc": "對 Caster 或已加固陣地傷害 +20%；真名看破失敗只扣 7 HP。", "active_name": "固有時御・二倍速", "active_desc": "本回合逃跑成功率 100%；迎戰則普通攻擊 +30%。", "cd": 3},
+    {"id": "illya", "name": "伊莉雅絲菲爾", "series": "Fate/stay night", "img": "", "passive_name": "壓倒性的魔力儲備", "passive_desc": "開局共 4 劃令咒，休整回復 MP 額外 +10。", "active_name": "緊急魔力供給", "active_desc": "立刻為從者灌注 +30 MP。", "cd": 3},
+    {"id": "kayneth", "name": "肯尼斯", "series": "Fate/Zero", "img": "", "passive_name": "降靈科的魔術工房", "passive_desc": "加固陣地額外多減傷 15%，且加固額外 +5 MP。", "active_name": "月靈髓液・自動防禦", "active_desc": "下一場遭遇戰減傷 60%。", "cd": 3},
+    {"id": "kariya", "name": "間桐雁夜", "series": "Fate/Zero", "img": "", "passive_name": "以命換魔", "passive_desc": "解放寶具消耗 MP 減少 15。", "active_name": "血肉代償", "active_desc": "自損 12 HP，獲 +25 MP 與本回合攻擊 +25%。", "cd": 2},
+    {"id": "sakura", "name": "間桐櫻", "series": "Fate/stay night", "img": "", "passive_name": "黑聖杯的餘波", "passive_desc": "造成傷害時額外吸取對手 5 MP 並回 5 HP。", "active_name": "影之吞噬", "active_desc": "命中後額外扣除對手 20 MP 並封印其下回合寶具。", "cd": 3},
+    {"id": "bazett", "name": "巴澤特", "series": "Fate/hollow ataraxia", "img": "", "passive_name": "傳承保菌者", "passive_desc": "選擇「反擊」獲勝或平手時傷害 +30%。", "active_name": "逆光劍（Fragarach）", "active_desc": "對手解放攻擊寶具時反制造成 35 固定傷害。", "cd": 4},
+    {"id": "kirei", "name": "言峰綺禮", "series": "Fate/stay night", "img": "", "passive_name": "愉悅的監督者", "passive_desc": "冬木教會聊天回復翻倍，真名看破動搖傷害 +10。", "active_name": "黑鍵・八極拳", "active_desc": "本回合遭遇戰額外造成 +20 固定傷害。", "cd": 3},
+    {"id": "sisigou", "name": "獅子劫界離", "series": "Fate/Apocrypha", "img": "", "passive_name": "死靈魔術師", "passive_desc": "淘汰對手時回復 +20 HP / +20 MP。", "active_name": "死靈・散彈爆破", "active_desc": "追加 +20 傷害並震碎對方加固陣地。", "cd": 3},
+    {"id": "amakusa", "name": "天草四郎時貞", "series": "Fate/Apocrypha", "img": "", "passive_name": "洗禮詠唱", "passive_desc": "受真名看破傷害減半；25% 避開夜間偵察。", "active_name": "雙腕・零次集束", "active_desc": "無視猜拳克制；未遇敵則額外 +15HP/+15MP。", "cd": 4},
+    {"id": "ritsuka", "name": "藤丸立香", "series": "Fate/Grand Order", "img": "", "passive_name": "迦勒底的羈絆", "passive_desc": "休整與神父聊天回復量額外 +5HP/+5MP。", "active_name": "決戰用禮裝・全體強化", "active_desc": "本回合攻擊 +25% 並回 +15 MP。", "cd": 3},
+    {"id": "wodime", "name": "基什塔利亞・沃戴姆", "series": "Fate/Grand Order", "img": "", "passive_name": "天體科領隊", "passive_desc": "夜間偵察無視 Assassin 氣息遮斷。", "active_name": "流星一條", "active_desc": "本回合遭遇戰追加 +30 固定傷害。", "cd": 4},
+    {"id": "hakuno", "name": "岸波白野", "series": "Fate/EXTRA", "img": "", "passive_name": "月之解析", "passive_desc": "遭遇戰後自動解析對手 MP 與千里眼/陣地作成。", "active_name": "禮裝切換・緊急迴避", "active_desc": "本回合遭遇戰減傷 50%。", "cd": 3},
+    {"id": "flat", "name": "弗拉特・埃斯卡爾朵斯", "series": "Fate/strange Fake", "img": "", "passive_name": "規則外天才", "passive_desc": "情報時 30% 機率額外看穿職階或星數。", "active_name": "超規外魔術駭入", "active_desc": "追加 +15 傷害並有 50% 使對手御主 CD+1。", "cd": 3},
+    {"id": "elmelloi2", "name": "艾梅洛閣下II", "series": "事件簿", "img": "", "passive_name": "剝離與解構", "passive_desc": "情報無視隱蔽；真名看破 +10 傷，失敗只扣 10 HP。", "active_name": "真名解析", "active_desc": "解析 1 位隨機存活對手並回復 +15 MP。", "cd": 4},
 ]
 
 STANDARD_CLASSES = {
@@ -102,14 +103,14 @@ RPS_BEATS = {"strike": "counter", "counter": "ambush", "ambush": "strike"}
 MOVE_LABELS = {"strike": "🔴 強攻", "counter": "🛡️ 反擊", "ambush": "⚡ 突襲", "np": "💥 解放寶具", "flee": "🏃 逃跑"}
 
 FALLBACK_POOL = [
-    {"id": None, "class": "Saber", "rarity": 5, "name": "阿爾托莉雅・潘德拉剛", "np": "誓約勝利之劍", "atk_max": 11221, "np_type": "attack", "np_target_type": "對城寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A+", "np_rank": "A++", "skill_names": ["領袖氣質", "魔力放出", "直感"], "has_instinct": True},
-    {"id": None, "class": "Archer", "rarity": 5, "name": "吉爾伽美什", "np": "天地乖離開闢之星", "atk_max": 12280, "np_type": "attack", "np_target_type": "對界寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A", "np_rank": "EX", "skill_names": ["領袖氣質", "黃金律", "收藏家"], "has_clairvoyance": True, "has_golden_rule": True},
-    {"id": None, "class": "Archer", "rarity": 4, "name": "衛宮", "np": "無限劍製", "atk_max": 9398, "np_type": "attack", "np_target_type": "對軍寶具", "str_rank": "D", "end_rank": "C", "agi_rank": "C", "mana_rank": "B", "luck": "E", "np_rank": "E~A++", "skill_names": ["心眼（真）", "千里眼", "投影魔術"], "has_clairvoyance": True, "has_mind_eye": True},
-    {"id": None, "class": "Lancer", "rarity": 5, "name": "斯卡哈", "np": "貫穿死翔之槍", "atk_max": 11375, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "A", "mana_rank": "C", "luck": "D", "np_rank": "A+", "skill_names": ["魔境的智慧", "原初的盧恩", "殺神"]},
-    {"id": None, "class": "Rider", "rarity": 5, "name": "伊斯坎達爾", "np": "王之軍勢", "atk_max": 11560, "np_type": "attack", "np_target_type": "對軍寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "D", "mana_rank": "C", "luck": "A+", "np_rank": "EX", "skill_names": ["領袖氣質", "軍略", "雷霆的征服者"]},
-    {"id": None, "class": "Caster", "rarity": 5, "name": "梅林", "np": "永久遙遠的理想鄉", "atk_max": 10546, "np_type": "support", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "E", "agi_rank": "D", "mana_rank": "A", "luck": "C", "np_rank": "C", "skill_names": ["夢幻的領導力", "幻術", "英雄作成"], "has_clairvoyance": True, "has_territory": True},
-    {"id": None, "class": "Assassin", "rarity": 5, "name": "山之翁", "np": "死告天使", "atk_max": 11848, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "B", "mana_rank": "E", "luck": "E", "np_rank": "A", "skill_names": ["戰鬥續行", "信仰的加護", "晚鐘"], "has_natural_body": True},
-    {"id": None, "class": "Berserker", "rarity": 4, "name": "赫拉克勒斯", "np": "射殺百頭", "atk_max": 10655, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "A+", "end_rank": "A", "agi_rank": "A", "mana_rank": "A", "luck": "B", "np_rank": "A", "skill_names": ["勇猛", "心眼（偽）", "戰鬥續行"], "has_bravery": True, "has_mind_eye": True},
+    {"id": None, "class": "Saber", "rarity": 5, "name": "阿爾托莉雅・潘德拉剛", "np": "誓約勝利之劍", "atk_max": 11221, "np_type": "attack", "np_target_type": "對城寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A+", "np_rank": "A++", "skill_names": ["領袖氣質", "魔力放出", "直感"], "has_instinct": True, "face_url": "", "art_url": ""},
+    {"id": None, "class": "Archer", "rarity": 5, "name": "吉爾伽美什", "np": "天地乖離開闢之星", "atk_max": 12280, "np_type": "attack", "np_target_type": "對界寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A", "np_rank": "EX", "skill_names": ["領袖氣質", "黃金律", "收藏家"], "has_clairvoyance": True, "has_golden_rule": True, "face_url": "", "art_url": ""},
+    {"id": None, "class": "Archer", "rarity": 4, "name": "衛宮", "np": "無限劍製", "atk_max": 9398, "np_type": "attack", "np_target_type": "對軍寶具", "str_rank": "D", "end_rank": "C", "agi_rank": "C", "mana_rank": "B", "luck": "E", "np_rank": "E~A++", "skill_names": ["心眼（真）", "千里眼", "投影魔術"], "has_clairvoyance": True, "has_mind_eye": True, "face_url": "", "art_url": ""},
+    {"id": None, "class": "Lancer", "rarity": 5, "name": "斯卡哈", "np": "貫穿死翔之槍", "atk_max": 11375, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "A", "mana_rank": "C", "luck": "D", "np_rank": "A+", "skill_names": ["魔境的智慧", "原初的盧恩", "殺神"], "face_url": "", "art_url": ""},
+    {"id": None, "class": "Rider", "rarity": 5, "name": "伊斯坎達爾", "np": "王之軍勢", "atk_max": 11560, "np_type": "attack", "np_target_type": "對軍寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "D", "mana_rank": "C", "luck": "A+", "np_rank": "EX", "skill_names": ["領袖氣質", "軍略", "雷霆的征服者"], "face_url": "", "art_url": ""},
+    {"id": None, "class": "Caster", "rarity": 5, "name": "梅林", "np": "永久遙遠的理想鄉", "atk_max": 10546, "np_type": "support", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "E", "agi_rank": "D", "mana_rank": "A", "luck": "C", "np_rank": "C", "skill_names": ["夢幻的領導力", "幻術", "英雄作成"], "has_clairvoyance": True, "has_territory": True, "face_url": "", "art_url": ""},
+    {"id": None, "class": "Assassin", "rarity": 5, "name": "山之翁", "np": "死告天使", "atk_max": 11848, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "B", "mana_rank": "E", "luck": "E", "np_rank": "A", "skill_names": ["戰鬥續行", "信仰的加護", "晚鐘"], "has_natural_body": True, "face_url": "", "art_url": ""},
+    {"id": None, "class": "Berserker", "rarity": 4, "name": "赫拉克勒斯", "np": "射殺百頭", "atk_max": 10655, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "A+", "end_rank": "A", "agi_rank": "A", "mana_rank": "A", "luck": "B", "np_rank": "A", "skill_names": ["勇猛", "心眼（偽）", "戰鬥續行"], "has_bravery": True, "has_mind_eye": True, "face_url": "", "art_url": ""},
 ]
 
 FGO_POOL = []
@@ -149,6 +150,8 @@ def load_fgo_pool():
                     "str_rank": "C", "end_rank": "C", "agi_rank": "C",
                     "mana_rank": "C", "luck": "C", "np_rank": "C",
                     "skill_names": [],
+                    "face_url": "",
+                    "art_url": "",
                     "has_territory": (STANDARD_CLASSES[cls_key] == "Caster"),
                 })
             if len(pool) >= 20:
@@ -170,7 +173,8 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
     result = {
         "np": "固有寶具", "atk_max": 10000, "np_type": "attack", "np_target_type": "對人寶具",
         "str_rank": "C", "end_rank": "C", "agi_rank": "C", "mana_rank": "C", "luck": "C", "np_rank": "C",
-        "skill_names": [], "has_clairvoyance": False, "has_territory": (servant_class == "Caster"),
+        "skill_names": [], "face_url": "", "art_url": "",
+        "has_clairvoyance": False, "has_territory": (servant_class == "Caster"),
         "has_imperial_privilege": False, "has_mind_eye": False, "has_instinct": False,
         "has_bravery": False, "has_natural_body": False, "has_golden_rule": False,
         "has_high_speed_incantation": False, "has_pioneer": False, "has_innocent_monster": False,
@@ -183,6 +187,14 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
             detail = json.loads(resp.read().decode("utf-8"))
         if detail.get("atkMax"):
             result["atk_max"] = int(detail["atkMax"])
+
+        # 抓取官方從者頭像與立繪
+        extra = detail.get("extraAssets") or {}
+        faces = (extra.get("faces") or {}).get("ascension") or {}
+        graphs = (extra.get("charaGraph") or {}).get("ascension") or {}
+        result["face_url"] = faces.get("1") or faces.get("2") or next(iter(faces.values()), "")
+        result["art_url"] = graphs.get("2") or graphs.get("1") or next(iter(graphs.values()), "")
+
         profile = detail.get("profile") or {}
         stats = detail.get("stats") or profile.get("stats") or {}
         if not stats:
@@ -276,6 +288,8 @@ class PlayerState:
         self.atk_max = int(data.get("atk_max", 10000))
         self.np_type = data.get("np_type", "attack")
         self.np_target_type = data.get("np_target_type", "對人寶具")
+        self.face_url = data.get("face_url", "")
+        self.art_url = data.get("art_url", "")
         self.str_rank = str(data.get("str_rank", "C")).upper()
         self.end_rank = str(data.get("end_rank", "C")).upper()
         self.agi_rank = str(data.get("agi_rank", "C")).upper()
@@ -364,6 +378,7 @@ class PlayerState:
         return {
             "pid": self.pid, "name": self.name, "is_ai": self.is_ai,
             "master_name": self.master["name"],
+            "master_img": self.master.get("img", ""),
             "mc_name": self.mystic_code["name"] if self.mystic_code else None,
             "hp": self.hp, "max_hp": self.max_hp, "mp": self.mp, "max_mp": self.max_mp,
             "seals": self.command_seals, "alive": self.alive,
@@ -371,6 +386,7 @@ class PlayerState:
             "servant_class": self.servant_class if (self.revealed or not self.alive) else None,
             "rarity": self.rarity if (self.revealed or not self.alive) else None,
             "true_name": self.true_name if (self.revealed or not self.alive) else None,
+            "face_url": self.face_url if (self.revealed or not self.alive) else "",
         }
 
     def to_private(self) -> dict:
@@ -379,6 +395,7 @@ class PlayerState:
             "servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name,
             "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type,
             "np_cost": self.np_cost(), "atk_max": self.atk_max, "atk_mult": self.atk_mult,
+            "face_url": self.face_url, "art_url": self.art_url,
             "str_rank": self.str_rank, "end_rank": self.end_rank, "agi_rank": self.agi_rank,
             "mana_rank": self.mana_rank, "luck": self.luck, "np_rank": self.np_rank,
             "luck_crit": int(self.luck_crit * 100), "luck_esc": int(self.luck_esc * 100),
