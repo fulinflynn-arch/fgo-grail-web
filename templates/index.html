@@ -85,6 +85,39 @@
       background: #2b3252;
       color: var(--gold);
     }
+    .portrait-wrap {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    .servant-art {
+      width: 110px;
+      height: 155px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--gold);
+      background: #0d1020;
+      flex-shrink: 0;
+    }
+    .master-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid var(--accent);
+      background: #0d1020;
+      flex-shrink: 0;
+    }
+    .face-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 6px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #0d1020;
+      flex-shrink: 0;
+    }
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
@@ -159,7 +192,7 @@
 <div class="container">
   <header>
     <h1>🌸 梅林的花園｜FGO 聖杯戰爭 Online</h1>
-    <p>16 位經典御主 × FGO 官方六維與保有技能 × 魔術禮裝三選一 × 達文西工房</p>
+    <p>16 位經典御主 × FGO 官方立繪與六維 × 魔術禮裝三選一 × 達文西工房</p>
   </header>
 
   <!-- 大廳畫面 -->
@@ -437,16 +470,27 @@
     if (st.me) {
       const m = st.me;
       const stars = "★".repeat(m.rarity);
+      const artHtml = m.art_url ? `<img class="servant-art" src="${m.art_url}" alt="${m.true_name}" />` : "";
+      const masterImgHtml = m.master.img ? `<img class="master-avatar" src="${m.master.img}" alt="${m.master.name}" />` : "";
+
       document.getElementById("me-info").innerHTML = `
-        <div style="margin-bottom:8px;">
-          <b>${stars} ${m.servant_class}・${m.true_name}</b>
-          <span class="badge">御主：${m.master.name}</span>
-          ${m.mystic_code ? `<span class="badge">禮裝：${m.mystic_code.name}</span>` : ""}
-          <span class="badge">令咒：${m.seals}</span>
+        <div class="portrait-wrap">
+          ${artHtml}
+          <div style="flex:1; min-width:0;">
+            <div class="row" style="margin-bottom:6px;">
+              ${masterImgHtml}
+              <div>
+                <b>${stars} ${m.servant_class}・${m.true_name}</b><br/>
+                <span class="badge">御主：${m.master.name}</span>
+                ${m.mystic_code ? `<span class="badge">禮裝：${m.mystic_code.name}</span>` : ""}
+                <span class="badge">令咒：${m.seals}</span>
+              </div>
+            </div>
+            <div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕（消耗 ${m.np_cost} MP）｜ATK ${m.atk_max}（x${m.atk_mult}）</div>
+            <div class="small" style="margin-top:4px;">📘 保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div>
+            <div class="small">🌟 特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div>
+          </div>
         </div>
-        <div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕（消耗 ${m.np_cost} MP）｜ATK ${m.atk_max}（x${m.atk_mult}）</div>
-        <div class="small" style="margin-top:4px;">📘 保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div>
-        <div class="small">🌟 特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div>
         <div class="stats-grid">
           <div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div>
           <div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div>
@@ -512,9 +556,12 @@
     }
 
     document.getElementById("players-list").innerHTML = st.players.map(p => `
-      <div class="player-item ${p.alive ? '' : 'dead'}">
-        <b>${p.name}</b> ${p.is_ai ? '<span class="badge">AI</span>' : ''}｜御主：${p.master_name} ${p.fortified ? '🛡️' : ''}
-        <div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜令咒 ${p.seals}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿中'}</div>
+      <div class="player-item ${p.alive ? '' : 'dead'}" style="display:flex; align-items:center; gap:8px;">
+        ${p.face_url ? `<img class="face-icon" src="${p.face_url}" alt="" />` : ""}
+        <div style="flex:1;">
+          <b>${p.name}</b> ${p.is_ai ? '<span class="badge">AI</span>' : ''}｜御主：${p.master_name} ${p.fortified ? '🛡️' : ''}
+          <div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜令咒 ${p.seals}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿中'}</div>
+        </div>
       </div>
     `).join("");
 
