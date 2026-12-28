@@ -24,7 +24,7 @@ ai_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 # === 製作者專屬帳號設定（建議於 Render 環境變數覆寫） ===
 CREATOR_CODE = os.environ.get("CREATOR_CODE", "FYK-GOLD-2026").strip().upper()
 CREATOR_PW = os.environ.get("CREATOR_PW", "avalon2026").strip()
-CREATOR_TITLE = "【創世者・聖杯管理人】"
+CREATOR_TITLE = "【聖杯管理人】"
 
 # === Upstash Redis 雲端引繼碼設定 ===
 UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").rstrip("/")
