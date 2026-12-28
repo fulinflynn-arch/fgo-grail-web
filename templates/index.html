@@ -243,39 +243,15 @@
         background-position: center center;
         opacity: 0.45;
       }
-      .title-hud-top {
-        padding: 12px 14px;
-      }
-      .title-player-card {
-        padding: 6px 12px;
-        gap: 8px;
-      }
-      .title-avatar-ring {
-        width: 36px;
-        height: 36px;
-        font-size: 1rem;
-      }
-      .title-center-area {
-        padding-bottom: 24px;
-      }
-      .tap-start-btn {
-        padding: 12px 34px;
-        font-size: 1.05rem;
-      }
-      .title-bottom-nav {
-        gap: 6px;
-        padding: 10px 10px 16px;
-      }
-      .title-nav-btn {
-        min-width: 76px;
-        padding: 6px 8px;
-      }
-      .title-nav-btn .en {
-        font-size: 0.68rem;
-      }
-      .title-nav-btn .zh {
-        font-size: 0.7rem;
-      }
+      .title-hud-top { padding: 12px 14px; }
+      .title-player-card { padding: 6px 12px; gap: 8px; }
+      .title-avatar-ring { width: 36px; height: 36px; font-size: 1rem; }
+      .title-center-area { padding-bottom: 24px; }
+      .tap-start-btn { padding: 12px 34px; font-size: 1.05rem; }
+      .title-bottom-nav { gap: 6px; padding: 10px 10px 16px; }
+      .title-nav-btn { min-width: 70px; padding: 6px 8px; }
+      .title-nav-btn .en { font-size: 0.65rem; }
+      .title-nav-btn .zh { font-size: 0.68rem; }
     }
 
     header { text-align: center; padding: 26px 0 24px; margin-bottom: 24px; border-bottom: 1px solid var(--gold-dim); position: relative; }
@@ -335,6 +311,8 @@
     .modal { background: #100f15; border: 1px solid var(--gold); padding: 20px 22px; max-width: 480px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
     .modal h3 { color: var(--gold-bright); margin-bottom: 10px; letter-spacing: 0.08em; }
     .modal p { line-height: 1.75; font-size: 0.94rem; margin-bottom: 16px; white-space: pre-wrap; }
+    .field-label { display: block; font-size: 0.82rem; color: var(--gold); margin-bottom: 4px; }
+    .field-input { width: 100%; margin-bottom: 12px; }
   </style>
 </head>
 <body>
@@ -387,6 +365,7 @@
     <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">SUMMON</span><span class="zh">開啟儀式</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('masters')"><span class="en">MASTERS</span><span class="zh">御主圖鑑</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('shop')"><span class="en">SHOP</span><span class="zh">聖遺物工房</span></button>
+    <button class="title-nav-btn" onclick="openTransferModal()"><span class="en">ACCOUNT</span><span class="zh">帳號引繼</span></button>
     <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">WAR ARCHIVE</span><span class="zh">觀測房間</span></button>
   </div>
 </div>
@@ -425,6 +404,7 @@
         <button class="btn-gold" onclick="joinRoom()">應召入局</button>
         <button class="btn-dark" onclick="toggleShop()">聖遺物工房</button>
         <button class="btn-dark" onclick="toggleMasters()">御主圖鑑</button>
+        <button class="btn-dark" onclick="openTransferModal()">帳號引繼碼</button>
       </div>
     </div>
     <div id="shop-card" class="panel hidden">
@@ -485,11 +465,11 @@
       <h2 id="duel-title">夜間遭遇戰</h2>
       <p id="duel-desc" style="margin-bottom:12px;"></p>
       <div id="duel-btns" class="row">
-        <button class="btn-crimson" onclick="sendDuel('strike')">強攻 (-5 MP)</button>
-        <button class="btn-crimson" onclick="sendDuel('counter')">反擊 (-5 MP)</button>
-        <button class="btn-crimson" onclick="sendDuel('ambush')">突襲 (-5 MP)</button>
+        <button id="duel-strike-btn" class="btn-crimson" onclick="sendDuel('strike')">強攻 (-5 MP)</button>
+        <button id="duel-counter-btn" class="btn-crimson" onclick="sendDuel('counter')">反擊 (-5 MP)</button>
+        <button id="duel-ambush-btn" class="btn-crimson" onclick="sendDuel('ambush')">突襲 (-5 MP)</button>
         <button id="duel-np-btn" class="btn-gold" onclick="sendDuel('np')">解放寶具</button>
-        <button class="btn-dark" onclick="sendDuel('flee')">撤退</button>
+        <button id="duel-flee-btn" class="btn-dark" onclick="sendDuel('flee')">撤退</button>
       </div>
     </div>
 
@@ -532,11 +512,48 @@
   </section>
 </div>
 
+<!-- 一般通知視窗 -->
 <div id="modal-bg" class="modal-bg hidden" onclick="closeModal()">
   <div class="modal" onclick="event.stopPropagation()">
     <h3 id="modal-title">通知</h3>
     <p id="modal-body"></p>
     <button class="btn-gold" onclick="closeModal()">確認</button>
+  </div>
+</div>
+
+<!-- 帳號引繼碼視窗 -->
+<div id="transfer-modal-bg" class="modal-bg hidden" onclick="closeTransferModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3>🔑 帳號存檔與引繼碼</h3>
+    <div class="tab-bar">
+      <button id="tf-tab-save" class="tab-btn active" onclick="switchTransferTab('save')">產生／同步存檔</button>
+      <button id="tf-tab-load" class="tab-btn" onclick="switchTransferTab('load')">繼承／還原進度</button>
+    </div>
+
+    <div id="tf-save-pane">
+      <p class="small" style="margin-bottom:10px;">將目前的「御主名稱、魔力稜鏡、已擁有聖遺物」同步至雲端，換裝置或清快取後可用引繼碼還原。</p>
+      <div class="item-box small" style="margin-bottom:12px;">
+        目前綁定引繼碼：<b id="tf-current-code" style="color:var(--gold-bright);">尚未綁定</b>
+      </div>
+      <label class="field-label">設定／驗證密碼（至少 4 碼）</label>
+      <input id="tf-save-pw" class="field-input" type="password" placeholder="輸入引繼密碼" maxlength="32" />
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-dark" onclick="closeTransferModal()">取消</button>
+        <button class="btn-gold" onclick="submitSaveTransfer()">同步至雲端</button>
+      </div>
+    </div>
+
+    <div id="tf-load-pane" class="hidden">
+      <p class="small" style="margin-bottom:10px;">輸入先前保存的引繼碼（例如 FYK-XXXX-XXXX）與密碼，即可還原進度。</p>
+      <label class="field-label">引繼碼</label>
+      <input id="tf-load-code" class="field-input" type="text" placeholder="FYK-XXXX-XXXX" maxlength="16" style="text-transform:uppercase;" />
+      <label class="field-label">密碼</label>
+      <input id="tf-load-pw" class="field-input" type="password" placeholder="輸入引繼密碼" maxlength="32" />
+      <div class="row" style="justify-content:flex-end;">
+        <button class="btn-dark" onclick="closeTransferModal()">取消</button>
+        <button class="btn-crimson" onclick="submitLoadTransfer()">立即繼承</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -551,6 +568,7 @@
   let myName = localStorage.getItem("hgw_name") || "";
   let prisms = parseInt(localStorage.getItem("hgw_prisms") || "100", 10);
   let ownedRelics = JSON.parse(localStorage.getItem("hgw_relics") || "[]");
+  let transferCode = localStorage.getItem("hgw_transfer_code") || "";
   let selectedRelic = "";
   let currentRoom = localStorage.getItem("hgw_room") || null;
   let currentDuelId = null;
@@ -574,9 +592,67 @@
     localStorage.setItem("hgw_name", myName);
     localStorage.setItem("hgw_prisms", String(prisms));
     localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
+    if (transferCode) localStorage.setItem("hgw_transfer_code", transferCode);
     document.getElementById("prism-count").textContent = prisms;
+    document.getElementById("player-name").value = myName;
     syncTitleHud();
   }
+
+  // === 引繼碼視窗控制 ===
+  function openTransferModal() {
+    document.getElementById("tf-current-code").textContent = transferCode || "尚未綁定";
+    document.getElementById("transfer-modal-bg").classList.remove("hidden");
+  }
+  function closeTransferModal() {
+    document.getElementById("transfer-modal-bg").classList.add("hidden");
+  }
+  function switchTransferTab(tab) {
+    document.getElementById("tf-tab-save").classList.toggle("active", tab === "save");
+    document.getElementById("tf-tab-load").classList.toggle("active", tab === "load");
+    document.getElementById("tf-save-pane").classList.toggle("hidden", tab !== "save");
+    document.getElementById("tf-load-pane").classList.toggle("hidden", tab !== "load");
+  }
+  function submitSaveTransfer() {
+    const pw = (document.getElementById("tf-save-pw").value || "").trim();
+    if (pw.length < 4) return showModal("提示", "密碼至少需要 4 個字元！");
+    socket.emit("save_transfer", {
+      code: transferCode,
+      password: pw,
+      name: getName(),
+      prisms: prisms,
+      relics: ownedRelics,
+    });
+  }
+  function submitLoadTransfer() {
+    const code = (document.getElementById("tf-load-code").value || "").trim().toUpperCase();
+    const pw = (document.getElementById("tf-load-pw").value || "").trim();
+    if (!code || !pw) return showModal("提示", "請輸入完整的引繼碼與密碼！");
+    socket.emit("load_transfer", { code, password: pw });
+  }
+
+  socket.on("transfer_result", res => {
+    if (!res.ok) return showModal("操作失敗", res.msg);
+    if (res.mode === "save") {
+      transferCode = res.code;
+      localStorage.setItem("hgw_transfer_code", transferCode);
+      document.getElementById("tf-current-code").textContent = transferCode;
+      document.getElementById("tf-save-pw").value = "";
+      closeTransferModal();
+      showModal("存檔同步成功", res.msg);
+    } else if (res.mode === "load") {
+      transferCode = res.code;
+      const d = res.data || {};
+      if (d.name) myName = d.name;
+      if (typeof d.prisms === "number") prisms = d.prisms;
+      if (Array.isArray(d.relics)) ownedRelics = d.relics;
+      saveLocal();
+      renderRelicSelect();
+      if (!document.getElementById("shop-card").classList.contains("hidden")) renderShop();
+      document.getElementById("tf-load-pw").value = "";
+      closeTransferModal();
+      showModal("繼承成功", res.msg);
+    }
+  });
 
   function backToLobby() {
     if (currentRoom && currentPhase === "lobby") socket.emit("leave_room_req", { code: currentRoom, pid: myPid });
@@ -753,7 +829,7 @@
       const m = st.me, stars = "★".repeat(m.rarity);
       const artHtml = m.art_url ? `<img class="servant-art" src="${m.art_url}" alt="${m.true_name}" />` : "";
       const masterImgHtml = m.master.img ? `<img class="master-avatar" src="${m.master.img}" alt="${m.master.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${m.master.name.charAt(0)}</div>'" />` : `<div class="master-badge-avatar">${m.master.name.charAt(0)}</div>`;
-      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${artHtml}<div style="flex:1; min-width:0;"><div class="row" style="margin-bottom:8px;">${masterImgHtml}<div><b style="color:var(--gold-bright); font-size:1.05rem;">${stars} ${m.servant_class}・${m.true_name}</b><br/><span class="tag">御主：${m.master.name}</span> ${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""} <span class="tag tag-crimson">令咒：${m.seals}</span></div></div><div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕｜消費 MP ${m.np_cost}｜ATK ${m.atk_max}（×${m.atk_mult}）</div><div class="item-box" style="margin:6px 0 8px; padding:7px 10px; border-color:rgba(200,169,110,0.38);"><b style="color:var(--gold-bright);">⚜️ 職階能力（${m.servant_class}）</b>：<span class="small" style="color:var(--text);">${m.passive_name}</span></div><div class="small">保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div><div class="small">特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div></div></div><div class="stats-grid"><div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div><div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div><div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div><div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div><div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div><div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div></div><div class="grid-2" style="margin-top:8px;"><div><div class="small">HP ${m.hp} / ${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp} / ${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div><div class="small" style="margin-top:8px;">目前據點：<b style="color:var(--gold)">${m.location || "尚未部署"}</b> ${m.fortified ? "〔已加固〕" : ""}｜爆擊率 ${m.luck_crit}%｜撤退率 ${m.escape_rate}%</div>`;
+      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${artHtml}<div style="flex:1; min-width:0;"><div class="row" style="margin-bottom:8px;">${masterImgHtml}<div><b style="color:var(--gold-bright); font-size:1.05rem;">${stars} ${m.servant_class}・${m.true_name}</b><br/><span class="tag">御主：${m.master.name}</span> ${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""} <span class="tag tag-crimson">令咒：${m.seals}</span></div></div><div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕｜消費 MP ${m.np_cost}｜ATK ${m.atk_max}（×${m.atk_mult}）</div><div class="item-box" style="margin:6px 0 8px; padding:7px 10px; border-color:rgba(200,169,110,0.38);"><b style="color:var(--gold-bright);">⚜️ 職階能力（${m.servant_class}）</b>：<span class="small" style="color:var(--text);">${m.passive_name}</span></div><div class="small">保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div><div class="small" style="margin-top:4px; line-height:1.6;">特殊技能／詞條：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div></div></div><div class="stats-grid"><div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div><div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div><div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div><div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div><div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div><div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div></div><div class="grid-2" style="margin-top:8px;"><div><div class="small">HP ${m.hp} / ${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp} / ${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div><div class="small" style="margin-top:8px;">目前據點：<b style="color:var(--gold)">${m.location || "尚未部署"}</b> ${m.fortified ? "〔已加固〕" : ""}｜爆擊率 ${m.luck_crit}%｜撤退率 ${m.escape_rate}%</div>`;
       document.getElementById("me-master-info").innerHTML = `<div class="portrait-wrap">${masterImgHtml}<div style="flex:1; min-width:0;"><b style="color:var(--gold-bright); font-size:1.15rem;">${m.master.name}</b><div class="small" style="margin:4px 0 8px;">出處：${m.master.series}</div><div class="row" style="margin-bottom:10px;"><span class="tag tag-crimson">剩餘令咒：${m.seals} 劃</span><span class="tag">魔力上限：${m.max_mp} MP</span>${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""}</div><div class="item-box"><div><b style="color:var(--gold-bright)">🔹 被動【${m.master.passive_name}】</b></div><div class="small" style="margin-top:4px; white-space:pre-wrap;">${m.master.passive_desc}</div></div><div class="item-box"><div><b style="color:var(--gold-bright)">🪄 主動【${m.master.active_name}】</b>（冷卻 ${m.master.cd} 回合）</div><div class="small" style="margin-top:4px;">${m.master.active_desc}</div><div class="small" style="margin-top:6px; color:${m.master_cd > 0 ? '#e28d96' : '#81c784'};">狀態：${m.master_active ? '本回合已啟動' : (m.master_cd > 0 ? `冷卻中（剩餘 ${m.master_cd} 回合）` : '✨ 就緒可發動')}</div></div></div></div>`;
       switchMeTab(activeMeTab);
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
@@ -777,11 +853,22 @@
     }
     if (st.duel) {
       currentDuelId = st.duel.id;
-      document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}`;
-      document.getElementById("duel-desc").textContent = st.duel.picked ? `已下達指令，靜候 ${st.duel.opp_name} 行動……` : `遭遇對象：${st.duel.opp_name}（HP ${st.duel.opp_hp} / MP ${st.duel.opp_mp}），請秘密決定行動：`;
+      const madLock = !!(st.me && st.me.madness_locked_this_turn);
+      const sdLock = !!st.duel.sudden_death;
+      document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}` + (sdLock ? "（第二回合突襲戰）" : "");
+      let desc = st.duel.picked
+        ? `已下達指令，靜候 ${st.duel.opp_name} 行動……`
+        : `遭遇對象：${st.duel.opp_name}（HP ${st.duel.opp_hp} / MP ${st.duel.opp_mp}），請秘密決定行動：`;
+      if (madLock && !st.duel.picked) desc += " ⚠️【狂氣失控】本回合無法反擊與撤退！";
+      if (sdLock && !st.duel.picked) desc += " ⚠️ 本回合禁止解放寶具！";
+      document.getElementById("duel-desc").textContent = desc;
       const npBtn = document.getElementById("duel-np-btn");
       if (npBtn && st.me) npBtn.textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
-      document.querySelectorAll("#duel-btns button").forEach(b => b.disabled = st.duel.picked);
+      document.getElementById("duel-strike-btn").disabled = st.duel.picked;
+      document.getElementById("duel-ambush-btn").disabled = st.duel.picked;
+      document.getElementById("duel-counter-btn").disabled = st.duel.picked || madLock;
+      document.getElementById("duel-flee-btn").disabled = st.duel.picked || madLock;
+      document.getElementById("duel-np-btn").disabled = st.duel.picked || sdLock;
     }
     document.getElementById("players-list").innerHTML = st.players.map(p => {
       const tb = p.team === "red" ? '<span class="tag tag-crimson">紅方</span>' : (p.team === "black" ? '<span class="tag">黑方</span>' : '');
