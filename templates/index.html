@@ -13,284 +13,59 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: "Noto Serif TC", "PMingLiU", serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px 14px 48px; letter-spacing: 0.03em; }
     .container { max-width: 960px; margin: 0 auto; position: relative; z-index: 2; }
+    .fuyuki-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: radial-gradient(ellipse at 50% 105%, rgba(168,34,48,0.36) 0%, transparent 70%), linear-gradient(180deg, #07070c 0%, #100b14 55%, #1c0c12 100%); }
+    .fuyuki-bg-img { position: absolute; inset: -4%; background-image: url('/static/fuyuki_bg.jpg?v=2'); background-size: cover; background-position: center bottom; opacity: 0.45; animation: fuyukiPan 26s ease-in-out infinite alternate; }
+    @keyframes fuyukiPan { 0% { transform: scale(1.0); } 100% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); } }
+    .magic-circle { position: fixed; top: 46%; left: 50%; width: 620px; height: 620px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(200,169,110,0.10); pointer-events: none; z-index: 0; animation: spinSlow 60s linear infinite; }
+    @keyframes spinSlow { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 
-    /* 冬木市動態背景層（電腦橫版 fuyuki_bg.jpg） */
-    .fuyuki-bg {
-      position: fixed;
-      inset: 0;
-      z-index: 0;
-      pointer-events: none;
-      overflow: hidden;
-      background:
-        radial-gradient(ellipse at 50% 105%, rgba(168, 34, 48, 0.36) 0%, rgba(72, 14, 24, 0.22) 38%, transparent 70%),
-        radial-gradient(ellipse at 50% -10%, rgba(200, 169, 110, 0.12) 0%, transparent 55%),
-        linear-gradient(180deg, #07070c 0%, #100b14 55%, #1c0c12 100%);
-    }
-    .fuyuki-bg-img {
-      position: absolute;
-      inset: -4%;
-      background-image: url('/static/fuyuki_bg.jpg?v=2');
-      background-size: cover;
-      background-position: center bottom;
-      opacity: 0.45;
-      filter: saturate(0.95) contrast(1.05);
-      animation: fuyukiPan 26s ease-in-out infinite alternate;
-      will-change: transform;
-    }
-    @keyframes fuyukiPan {
-      0%   { transform: scale(1.0) translate3d(0, 0, 0); }
-      100% { transform: scale(1.07) translate3d(-1.5%, -1%, 0); }
-    }
+    /* 寶具解放橫幅動畫 */
+    #np-banner { position: fixed; top: 22%; left: 0; right: 0; z-index: 200; pointer-events: none; padding: 18px 20px; text-align: center; background: linear-gradient(90deg, transparent, rgba(143,29,44,0.92) 20%, rgba(200,169,110,0.92) 50%, rgba(143,29,44,0.92) 80%, transparent); border-top: 2px solid var(--gold-bright); border-bottom: 2px solid var(--gold-bright); color: #fff8e6; text-shadow: 0 2px 12px #000; opacity: 0; transform: translateY(-20px); transition: all 0.35s ease; }
+    #np-banner.show { opacity: 1; transform: translateY(0); }
+    #np-banner .np-sub { font-size: 0.85rem; letter-spacing: 0.2em; color: #ffe9b0; }
+    #np-banner .np-main { font-size: 1.55rem; font-weight: 700; letter-spacing: 0.14em; margin-top: 4px; }
 
-    /* 緩慢旋轉的聖杯魔法陣 */
-    .magic-circle {
-      position: fixed;
-      top: 46%;
-      left: 50%;
-      width: 620px;
-      height: 620px;
-      transform: translate(-50%, -50%);
-      border-radius: 50%;
-      border: 1px solid rgba(200, 169, 110, 0.10);
-      pointer-events: none;
-      z-index: 0;
-      animation: spinSlow 60s linear infinite;
-      will-change: transform;
-    }
-    .magic-circle::before, .magic-circle::after {
-      content: "";
-      position: absolute;
-      inset: 38px;
-      border-radius: 50%;
-      border: 1px dashed rgba(184, 41, 61, 0.18);
-    }
-    .magic-circle::after {
-      inset: 112px;
-      border: 1px solid rgba(200, 169, 110, 0.12);
-      transform: rotate(45deg);
-      border-radius: 4px;
-    }
-    @keyframes spinSlow {
-      from { transform: translate(-50%, -50%) rotate(0deg); }
-      to   { transform: translate(-50%, -50%) rotate(360deg); }
-    }
+    #title-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%), url('/static/title_bg.jpg?v=2') center center / cover no-repeat; transition: opacity 0.45s ease; }
+    .title-hud-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 22px; gap: 10px; }
+    .title-player-card { background: rgba(10,12,20,0.78); border: 1px solid rgba(200,169,110,0.55); padding: 8px 16px; border-radius: 6px; display: flex; align-items: center; gap: 12px; backdrop-filter: blur(6px); }
+    .title-avatar-ring { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold-bright); background: linear-gradient(135deg, #2b0f18, #0c0e18); display: flex; align-items: center; justify-content: center; color: var(--gold-bright); font-weight: 700; font-size: 1.15rem; }
+    .title-center-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 42px; }
+    .tap-start-btn { font-family: "Cinzel", "Noto Serif TC", serif; background: linear-gradient(180deg, rgba(24,38,60,0.88) 0%, rgba(12,18,32,0.94) 100%); border: 2px solid var(--gold-bright); color: #fff4d2; padding: 14px 48px; font-size: 1.25rem; font-weight: 700; letter-spacing: 0.16em; border-radius: 4px; cursor: pointer; }
+    .tap-start-btn span { display: block; font-size: 0.72rem; letter-spacing: 0.28em; color: var(--gold); margin-top: 2px; }
+    .title-bottom-nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; padding: 14px 16px 20px; background: linear-gradient(180deg, transparent 0%, rgba(6,6,12,0.88) 45%); }
+    .title-nav-btn { background: rgba(12,14,22,0.86); border: 1px solid rgba(200,169,110,0.55); color: var(--gold-bright); padding: 8px 16px; min-width: 100px; text-align: center; border-radius: 4px; cursor: pointer; }
+    .title-nav-btn .en { display: block; font-family: "Cinzel", serif; font-size: 0.76rem; color: #fff6e0; }
+    .title-nav-btn .zh { display: block; font-size: 0.74rem; color: var(--gold); margin-top: 2px; }
 
-    /* 底部冬木大橋與遠山剪影 */
-    .fuyuki-skyline {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      height: 22vh;
-      min-height: 130px;
-      max-height: 220px;
-      z-index: 0;
-      pointer-events: none;
-      opacity: 0.72;
-    }
-    .fuyuki-skyline svg { width: 100%; height: 100%; display: block; }
-
-    /* 飄升的餘燼火星（GPU 加速） */
-    .ember-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      overflow: hidden;
-    }
-    .ember {
-      position: absolute;
-      bottom: -10px;
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: radial-gradient(circle, #ffe4a3 0%, #e05a2b 65%, transparent 100%);
-      opacity: 0;
-      animation: emberRise linear infinite;
-      will-change: transform, opacity;
-    }
-    @keyframes emberRise {
-      0%   { transform: translate3d(0, 0, 0) scale(0.8); opacity: 0; }
-      15%  { opacity: 0.75; }
-      80%  { opacity: 0.45; }
-      100% { transform: translate3d(var(--drift, 24px), -92vh, 0) scale(0.3); opacity: 0; }
-    }
-
-    /* === 封面式主介面（Title Screen） === */
-    #title-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      background:
-        linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
-        url('/static/title_bg.jpg?v=2') center center / cover no-repeat;
-      transition: opacity 0.45s ease;
-    }
-    .title-hud-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      padding: 18px 22px;
-    }
-    .title-player-card {
-      background: rgba(10, 12, 20, 0.78);
-      border: 1px solid rgba(200, 169, 110, 0.55);
-      box-shadow: 0 6px 22px rgba(0,0,0,0.6), inset 0 0 12px rgba(200,169,110,0.12);
-      padding: 8px 16px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      backdrop-filter: blur(6px);
-    }
-    .title-avatar-ring {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      border: 2px solid var(--gold-bright);
-      background: linear-gradient(135deg, #2b0f18, #0c0e18);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--gold-bright);
-      font-weight: 700;
-      font-size: 1.15rem;
-    }
-    .title-center-area {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-end;
-      padding-bottom: 42px;
-    }
-    .tap-start-btn {
-      font-family: "Cinzel", "Noto Serif TC", serif;
-      background: linear-gradient(180deg, rgba(24,38,60,0.88) 0%, rgba(12,18,32,0.94) 100%);
-      border: 2px solid var(--gold-bright);
-      color: #fff4d2;
-      padding: 14px 48px;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      border-radius: 4px;
-      box-shadow: 0 0 28px rgba(200,169,110,0.45), inset 0 0 16px rgba(100,165,255,0.22);
-      cursor: pointer;
-      animation: titlePulse 2.4s ease-in-out infinite;
-    }
-    .tap-start-btn span {
-      display: block;
-      font-size: 0.72rem;
-      letter-spacing: 0.28em;
-      color: var(--gold);
-      margin-top: 2px;
-    }
-    @keyframes titlePulse {
-      0%, 100% { box-shadow: 0 0 22px rgba(200,169,110,0.38), inset 0 0 14px rgba(100,165,255,0.18); transform: scale(1); }
-      50%      { box-shadow: 0 0 38px rgba(230,207,155,0.72), inset 0 0 22px rgba(100,165,255,0.35); transform: scale(1.03); }
-    }
-    .title-bottom-nav {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      padding: 14px 16px 20px;
-      background: linear-gradient(180deg, transparent 0%, rgba(6,6,12,0.88) 45%);
-    }
-    .title-nav-btn {
-      background: rgba(12, 14, 22, 0.86);
-      border: 1px solid rgba(200, 169, 110, 0.55);
-      color: var(--gold-bright);
-      padding: 8px 18px;
-      min-width: 112px;
-      text-align: center;
-      border-radius: 4px;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      backdrop-filter: blur(4px);
-    }
-    .title-nav-btn:hover {
-      background: rgba(143, 29, 44, 0.78);
-      border-color: var(--gold-bright);
-      transform: translateY(-2px);
-    }
-    .title-nav-btn .en {
-      display: block;
-      font-family: "Cinzel", serif;
-      font-size: 0.78rem;
-      letter-spacing: 0.12em;
-      color: #fff6e0;
-    }
-    .title-nav-btn .zh {
-      display: block;
-      font-size: 0.75rem;
-      color: var(--gold);
-      margin-top: 2px;
-    }
-
-    /* === 手機直式螢幕專用封面圖與大廳背景 === */
-    @media (max-width: 768px) and (orientation: portrait) {
-      #title-screen {
-        background:
-          linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
-          url('/static/title_bg_mobile.jpg?v=2') center center / cover no-repeat;
-      }
-      .fuyuki-bg-img {
-        background-image: url('/static/fuyuki_bg_mobile.jpg?v=2');
-        background-position: center center;
-        opacity: 0.45;
-      }
-      .title-hud-top { padding: 12px 14px; }
-      .title-player-card { padding: 6px 12px; gap: 8px; }
-      .title-avatar-ring { width: 36px; height: 36px; font-size: 1rem; }
-      .title-center-area { padding-bottom: 24px; }
-      .tap-start-btn { padding: 12px 34px; font-size: 1.05rem; }
-      .title-bottom-nav { gap: 6px; padding: 10px 10px 16px; }
-      .title-nav-btn { min-width: 70px; padding: 6px 8px; }
-      .title-nav-btn .en { font-size: 0.65rem; }
-      .title-nav-btn .zh { font-size: 0.68rem; }
-    }
-
-    header { text-align: center; padding: 26px 0 24px; margin-bottom: 24px; border-bottom: 1px solid var(--gold-dim); position: relative; }
-    header::after { content: "◆"; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 10px; color: var(--gold); font-size: 0.85rem; }
-    .en-sub { font-family: "Cinzel", serif; font-size: 0.78rem; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
-    header h1 { font-size: 2rem; font-weight: 700; color: var(--gold-bright); letter-spacing: 0.22em; text-shadow: 0 0 18px rgba(200,169,110,0.25); }
-    .chant { margin-top: 10px; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.14em; }
-    .panel { background: var(--surface); border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 18px; position: relative; box-shadow: inset 0 0 0 1px rgba(200,169,110,0.08), 0 12px 30px rgba(0,0,0,0.55); }
-    .panel::before, .panel::after { content: ""; position: absolute; width: 10px; height: 10px; border-color: var(--gold); border-style: solid; pointer-events: none; }
-    .panel::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
-    .panel::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
-    .panel h2 { font-size: 1.05rem; color: var(--gold-bright); letter-spacing: 0.12em; border-bottom: 1px solid rgba(200,169,110,0.22); padding-bottom: 8px; margin-bottom: 14px; font-weight: 600; }
+    header { text-align: center; padding: 24px 0 20px; margin-bottom: 20px; border-bottom: 1px solid var(--gold-dim); }
+    .en-sub { font-family: "Cinzel", serif; font-size: 0.78rem; letter-spacing: 0.35em; color: var(--gold); margin-bottom: 6px; }
+    header h1 { font-size: 2rem; color: var(--gold-bright); letter-spacing: 0.22em; }
+    .panel { background: var(--surface); border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 18px; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,0.55); }
+    .panel h2 { font-size: 1.05rem; color: var(--gold-bright); border-bottom: 1px solid rgba(200,169,110,0.22); padding-bottom: 8px; margin-bottom: 14px; }
     .tab-bar { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid rgba(200,169,110,0.25); padding-bottom: 10px; }
     .tab-btn.active { background: var(--crimson); border-color: var(--gold-bright); color: #fff6e0; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
-    input, select { background: #0c0b10; border: 1px solid var(--gold-dim); color: var(--text); padding: 10px 12px; font-family: "Noto Serif TC", serif; font-size: 0.94rem; outline: none; letter-spacing: 0.04em; }
-    input:focus, select:focus { border-color: var(--gold-bright); }
-    button { font-family: "Noto Serif TC", serif; border: 1px solid var(--gold-dim); background: #1a151b; color: var(--gold-bright); padding: 9px 16px; font-size: 0.92rem; font-weight: 600; letter-spacing: 0.08em; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.08s; }
-    button:hover { background: #271f29; border-color: var(--gold-bright); }
-    button:active { transform: scale(0.98); }
+    input, select { background: #0c0b10; border: 1px solid var(--gold-dim); color: var(--text); padding: 9px 12px; font-family: "Noto Serif TC", serif; font-size: 0.94rem; outline: none; }
+    button { font-family: "Noto Serif TC", serif; border: 1px solid var(--gold-dim); background: #1a151b; color: var(--gold-bright); padding: 9px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: 0.38; cursor: not-allowed; }
     .btn-crimson { background: var(--crimson); border-color: var(--gold); color: #f7ebd2; }
-    .btn-crimson:hover { background: var(--crimson-bright); }
     .btn-gold { background: linear-gradient(180deg, #8a6d3b 0%, #5c4622 100%); border-color: var(--gold-bright); color: #fff6e0; }
     .btn-dark { background: #121218; border-color: rgba(200,169,110,0.3); color: var(--muted); }
-    .tag { display: inline-block; padding: 2px 9px; border: 1px solid var(--gold-dim); background: #111018; color: var(--gold); font-size: 0.78rem; letter-spacing: 0.06em; }
+    .tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--gold-dim); background: #111018; color: var(--gold); font-size: 0.78rem; }
     .tag-crimson { border-color: var(--crimson-bright); color: #f2b6bd; background: rgba(143,29,44,0.25); }
+    .tag-creator { border-color: #ffd700; color: #ffe98a; background: rgba(120,86,10,0.35); font-weight: 700; }
     .portrait-wrap { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
-    .servant-art { width: 118px; height: 168px; object-fit: cover; border: 1px solid var(--gold); padding: 2px; background: #0a090d; flex-shrink: 0; }
-    .master-avatar { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--crimson-bright); background: #0a090d; flex-shrink: 0; }
-    .master-badge-avatar { width: 52px; height: 52px; border: 1px solid var(--crimson-bright); background: linear-gradient(135deg, #2b0f18 0%, #12101a 100%); color: var(--gold-bright); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.2rem; flex-shrink: 0; }
-    .face-icon { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--gold-dim); background: #0a090d; flex-shrink: 0; }
+    .servant-art { width: 118px; height: 168px; object-fit: cover; border: 1px solid var(--gold); background: #0a090d; flex-shrink: 0; }
+    .master-avatar { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--crimson-bright); flex-shrink: 0; }
+    .master-badge-avatar { width: 52px; height: 52px; border: 1px solid var(--crimson-bright); background: #2b0f18; color: var(--gold-bright); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+    .face-icon { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--gold-dim); flex-shrink: 0; }
     .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; text-align: center; }
     @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
     .stat-box { background: var(--surface-2); border: 1px solid rgba(200,169,110,0.28); padding: 7px 4px; }
     .stat-box .lbl { font-size: 0.72rem; color: var(--muted); }
-    .stat-box .val { font-family: "Cinzel", serif; font-size: 1.05rem; font-weight: 700; color: var(--gold-bright); margin-top: 2px; }
+    .stat-box .val { font-family: "Cinzel", serif; font-size: 1.05rem; font-weight: 700; color: var(--gold-bright); }
     .bar-wrap { background: #0b0a0e; border: 1px solid rgba(200,169,110,0.25); height: 9px; overflow: hidden; margin-top: 4px; }
     .bar-hp { background: linear-gradient(90deg, #5d1420, #b8293d); height: 100%; }
     .bar-mp { background: linear-gradient(90deg, #1d3557, #4a7db0); height: 100%; }
@@ -303,43 +78,24 @@
     .log-death { color: #e05a6d; font-weight: 700; }
     .log-win { color: var(--gold); font-weight: 700; }
     .mc-card { background: var(--surface-2); border: 1px solid var(--gold-dim); padding: 12px; cursor: pointer; }
-    .mc-card:hover { border-color: var(--gold-bright); background: #241e27; }
     .room-pill { display: flex; justify-content: space-between; align-items: center; background: var(--surface-2); border: 1px solid rgba(200,169,110,0.25); padding: 10px 14px; margin-bottom: 8px; }
     .small { font-size: 0.82rem; color: var(--muted); }
     .hidden { display: none !important; }
     .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 99; }
-    .modal { background: #100f15; border: 1px solid var(--gold); padding: 20px 22px; max-width: 480px; width: 100%; max-height: 85vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
-    .modal h3 { color: var(--gold-bright); margin-bottom: 10px; letter-spacing: 0.08em; }
-    .modal p { line-height: 1.75; font-size: 0.94rem; margin-bottom: 16px; white-space: pre-wrap; }
+    .modal { background: #100f15; border: 1px solid var(--gold); padding: 20px 22px; max-width: 480px; width: 100%; max-height: 85vh; overflow-y: auto; }
+    .modal h3 { color: var(--gold-bright); margin-bottom: 10px; }
+    .modal p { line-height: 1.75; font-size: 0.94rem; margin-bottom: 14px; white-space: pre-wrap; }
     .field-label { display: block; font-size: 0.82rem; color: var(--gold); margin-bottom: 4px; }
     .field-input { width: 100%; margin-bottom: 12px; }
   </style>
 </head>
 <body>
-<div class="fuyuki-bg">
-  <div class="fuyuki-bg-img"></div>
-</div>
+<div class="fuyuki-bg"><div class="fuyuki-bg-img"></div></div>
 <div class="magic-circle"></div>
-<div class="fuyuki-skyline" aria-hidden="true">
-  <svg viewBox="0 0 1200 220" preserveAspectRatio="none">
-    <path d="M0,220 L0,165 Q180,115 360,155 T780,140 Q990,110 1200,158 L1200,220 Z" fill="rgba(16, 10, 18, 0.85)" />
-    <path d="M120,178 L1080,178" stroke="rgba(143, 29, 44, 0.7)" stroke-width="5" />
-    <path d="M290,178 L315,72 L340,178 M860,178 L885,72 L910,178" fill="none" stroke="rgba(184, 41, 61, 0.65)" stroke-width="4" />
-    <path d="M140,178 Q315,82 600,162 Q885,82 1060,178" fill="none" stroke="rgba(200, 169, 110, 0.42)" stroke-width="2.5" />
-    <path d="M315,72 Q600,150 885,72" fill="none" stroke="rgba(184, 41, 61, 0.55)" stroke-width="2.5" />
-    <rect x="0" y="180" width="1200" height="40" fill="rgba(8, 6, 12, 0.9)" />
-    <line x1="250" y1="194" x2="950" y2="194" stroke="rgba(200, 169, 110, 0.16)" stroke-width="1.5" stroke-dasharray="18 14" />
-  </svg>
-</div>
-<div class="ember-layer" aria-hidden="true">
-  <span class="ember" style="left:8%;  animation-duration:11s; animation-delay:0s;   --drift:28px;"></span>
-  <span class="ember" style="left:19%; animation-duration:14s; animation-delay:2.5s; --drift:-22px;"></span>
-  <span class="ember" style="left:31%; animation-duration:10s; animation-delay:1s;   --drift:34px;"></span>
-  <span class="ember" style="left:44%; animation-duration:15s; animation-delay:4s;   --drift:-18px;"></span>
-  <span class="ember" style="left:56%; animation-duration:12s; animation-delay:1.8s; --drift:26px;"></span>
-  <span class="ember" style="left:67%; animation-duration:13s; animation-delay:3.2s; --drift:-30px;"></span>
-  <span class="ember" style="left:79%; animation-duration:11s; animation-delay:0.6s; --drift:20px;"></span>
-  <span class="ember" style="left:90%; animation-duration:16s; animation-delay:2s;   --drift:-25px;"></span>
+
+<div id="np-banner">
+  <div class="np-sub" id="np-banner-sub">NOBLE PHANTASM</div>
+  <div class="np-main" id="np-banner-main">《天地乖離開闢之星》</div>
 </div>
 
 <div id="title-screen">
@@ -347,26 +103,23 @@
     <div class="title-player-card">
       <div class="title-avatar-ring" id="title-avatar-char">御</div>
       <div>
-        <div style="font-family:'Cinzel',serif; color:var(--gold-bright); font-size:0.92rem; font-weight:700;" id="title-player-name">FUYUKI-01</div>
-        <div class="small" style="color:#dfd5be;">魔力稜鏡：<b id="title-prism-count" style="color:var(--gold-bright);">100</b></div>
+        <div style="color:var(--gold-bright); font-size:0.92rem; font-weight:700;" id="title-player-name">FUYUKI-01</div>
+        <div class="small" style="color:#ffe49c;" id="title-player-title">【見習御主】</div>
+        <div class="small" style="color:#dfd5be;">稜鏡：<b id="title-prism-count" style="color:var(--gold-bright);">100</b>｜勝場：<b id="title-wins">0</b>/<b id="title-games">0</b></div>
       </div>
     </div>
-    <div class="tag" style="background:rgba(10,12,20,0.75); padding:6px 12px;">FUYUKI CITY・THE SEVENTH RITUAL</div>
+    <div class="row">
+      <button class="btn-dark" id="sfx-toggle-btn" onclick="toggleSfx()">🔊 音效：開</button>
+    </div>
   </div>
-
   <div class="title-center-area">
-    <button class="tap-start-btn" onclick="enterLobbyFromTitle()">
-      TAP TO START
-      <span>ENTER THE WAR</span>
-    </button>
+    <button class="tap-start-btn" onclick="enterLobbyFromTitle()">TAP TO START<span>ENTER THE WAR</span></button>
   </div>
-
   <div class="title-bottom-nav">
     <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">SUMMON</span><span class="zh">開啟儀式</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('masters')"><span class="en">MASTERS</span><span class="zh">御主圖鑑</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('shop')"><span class="en">SHOP</span><span class="zh">聖遺物工房</span></button>
     <button class="title-nav-btn" onclick="openTransferModal()"><span class="en">ACCOUNT</span><span class="zh">帳號引繼</span></button>
-    <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">WAR ARCHIVE</span><span class="zh">觀測房間</span></button>
   </div>
 </div>
 
@@ -374,96 +127,81 @@
   <header>
     <div class="en-sub">Fate / Holy Grail War</div>
     <h1>冬木市・聖杯戰爭</h1>
-    <div class="chant">── 盈滿吧、盈滿吧、盈滿吧。宣告汝身聽吾號令，吾命與汝劍同在。 ──</div>
   </header>
 
   <section id="lobby-screen">
     <div id="resume-bar" class="panel hidden" style="border-color: var(--gold-bright);">
       <div class="row" style="justify-content: space-between;">
-        <span>🔄 偵測到你有一場尚未結束的聖杯戰爭（房號：<b id="resume-code">----</b>）</span>
+        <span>🔄 偵測到未結束的聖杯戰爭（房號：<b id="resume-code">----</b>）</span>
         <button class="btn-crimson" onclick="resumeLastRoom()">回到對局</button>
       </div>
     </div>
-
     <div class="panel">
       <h2>I. 御主契約與召喚儀式</h2>
       <div class="row" style="margin-bottom: 14px;">
-        <input id="player-name" type="text" placeholder="請刻下御主之名" maxlength="16" style="flex:1; min-width:180px;" />
+        <input id="player-name" type="text" placeholder="請刻下御主之名" maxlength="16" style="flex:1; min-width:160px;" />
+        <span class="tag tag-creator" id="lobby-title-badge">【見習御主】</span>
         <span class="tag">魔力稜鏡：<span id="prism-count">100</span></span>
-        <select id="relic-select" onchange="selectedRelic = this.value">
-          <option value="">不攜帶聖遺物</option>
-        </select>
+        <select id="relic-select" onchange="selectedRelic = this.value"><option value="">不攜帶聖遺物</option></select>
       </div>
       <div class="row">
-        <select id="room-mode">
-          <option value="ffa">混戰／單挑（2～7 人）</option>
-          <option value="team7v7">團體戰 7v7（紅方 VS 黑方）</option>
-        </select>
-        <button class="btn-crimson" onclick="createRoom()">開啟儀式（建立房間）</button>
-        <input id="join-code" type="text" placeholder="4 碼房號" maxlength="4" style="width:120px; text-transform:uppercase; text-align:center;" />
+        <select id="room-mode"><option value="ffa">混戰／單挑（2～7 人）</option><option value="team7v7">團體戰 7v7</option></select>
+        <button class="btn-crimson" onclick="createRoom()">建立房間</button>
+        <input id="join-code" type="text" placeholder="4 碼房號" maxlength="4" style="width:110px; text-transform:uppercase; text-align:center;" />
         <button class="btn-gold" onclick="joinRoom()">應召入局</button>
         <button class="btn-dark" onclick="toggleShop()">聖遺物工房</button>
         <button class="btn-dark" onclick="toggleMasters()">御主圖鑑</button>
         <button class="btn-dark" onclick="openTransferModal()">帳號引繼碼</button>
       </div>
     </div>
-    <div id="shop-card" class="panel hidden">
-      <h2>II. 達文西工房・聖遺物清單（{{ relic_price }} 稜鏡）</h2>
-      <div id="shop-list" class="grid-2"></div>
-    </div>
-    <div id="master-dex-card" class="panel hidden">
-      <h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2>
-      <div id="master-dex-list" class="grid-2"></div>
-    </div>
-    <div class="panel">
-      <h2>III. 觀測中的聖杯戰爭</h2>
-      <div id="room-list"><p class="small">此刻寂靜無聲。建立房間，成為第一位立下契約的御主吧。</p></div>
-    </div>
+    <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（{{ relic_price }} 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
+    <div id="master-dex-card" class="panel hidden"><h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2><div id="master-dex-list" class="grid-2"></div></div>
+    <div class="panel"><h2>III. 觀測中的聖杯戰爭</h2><div id="room-list"><p class="small">此刻寂靜無聲。</p></div></div>
   </section>
 
   <section id="game-screen" class="hidden">
     <div class="panel">
       <div class="row" style="justify-content: space-between;">
         <div class="row">
-          <span class="tag">結界編號：<b id="room-code">----</b></span>
+          <span class="tag">房號：<b id="room-code">----</b></span>
           <span class="tag tag-crimson" id="phase-badge">待機中</span>
           <span class="tag" id="round-badge">第 1 回合</span>
         </div>
         <div class="row">
-          <button class="btn-dark" onclick="backToLobby()">← 返回上一頁</button>
+          <button class="btn-dark" onclick="toggleSfx()" id="sfx-game-btn">🔊</button>
+          <button class="btn-dark" onclick="backToLobby()">← 返回</button>
           <button class="btn-dark" onclick="copyRoomLink()">複製房號</button>
         </div>
       </div>
     </div>
 
     <div id="waiting-panel" class="panel hidden">
-      <h2>已入座之御主</h2>
-      <div id="member-list" style="margin-bottom:12px;"></div>
+      <h2>已入座之御主</h2><div id="member-list" style="margin-bottom:12px;"></div>
       <div class="row">
         <button class="btn-dark" onclick="addAI()">召喚 1 騎 AI</button>
-        <button class="btn-gold" onclick="fillAI()">一鍵以 AI 填滿陣容</button>
-        <button id="start-btn" class="btn-crimson" onclick="startGame()">正式開戰</button>
+        <button class="btn-gold" onclick="fillAI()">一鍵填滿 AI</button>
+        <button class="btn-crimson" onclick="startGame()">正式開戰</button>
         <button id="disband-btn" class="btn-dark hidden" onclick="disbandRoom()">解散房間</button>
       </div>
     </div>
 
-    <div id="equip-panel" class="panel hidden">
-      <h2>開戰準備・擇定魔術禮裝（三選一）</h2>
-      <div id="mc-choices" class="grid-3"></div>
-    </div>
+    <div id="equip-panel" class="panel hidden"><h2>開戰準備・魔術禮裝（三選一）</h2><div id="mc-choices" class="grid-3"></div></div>
 
     <div id="me-panel" class="panel hidden">
       <div class="tab-bar">
         <button id="tab-servant" class="tab-btn active" onclick="switchMeTab('servant')">⚔️ 吾之從者</button>
         <button id="tab-master" class="tab-btn" onclick="switchMeTab('master')">🧙 查看御主</button>
       </div>
-      <div id="me-info"></div>
-      <div id="me-master-info" class="hidden"></div>
+      <div id="me-info"></div><div id="me-master-info" class="hidden"></div>
     </div>
 
     <div id="duel-panel" class="panel hidden" style="border-color: var(--crimson-bright);">
       <h2 id="duel-title">夜間遭遇戰</h2>
-      <p id="duel-desc" style="margin-bottom:12px;"></p>
+      <p id="duel-desc" style="margin-bottom:10px;"></p>
+      <div id="duel-target-wrap" class="row hidden" style="margin-bottom:10px;">
+        <span class="small">🎯 鎖定攻擊對象：</span>
+        <select id="duel-target"></select>
+      </div>
       <div id="duel-btns" class="row">
         <button id="duel-strike-btn" class="btn-crimson" onclick="sendDuel('strike')">強攻 (-5 MP)</button>
         <button id="duel-counter-btn" class="btn-crimson" onclick="sendDuel('counter')">反擊 (-5 MP)</button>
@@ -474,27 +212,23 @@
     </div>
 
     <div id="day-panel" class="panel hidden">
-      <h2>白晝行動・據點部署與情報</h2>
-      <p class="small" style="margin-bottom:10px;">擇定今夜前往之靈地（全員部署完畢後將自動入夜）：</p>
-      <div id="loc-btns" class="row" style="margin-bottom:14px;"></div>
+      <h2>白晝行動</h2>
+      <div id="loc-btns" class="row" style="margin-bottom:12px;"></div>
       <div class="row" style="margin-bottom:12px;">
-        <button class="btn-gold" id="master-btn" onclick="castMaster()">🪄 發動御主魔術</button>
+        <button class="btn-gold" id="master-btn" onclick="castMaster()">🪄 御主魔術</button>
         <button class="btn-gold" id="intel-btn" onclick="gatherIntel()">蒐集情報</button>
-        <button class="btn-crimson" onclick="useSeal('heal')">令咒：回復 +40 HP</button>
+        <button class="btn-crimson" onclick="useSeal('heal')">令咒：+40 HP</button>
         <button class="btn-crimson" onclick="useSeal('buff')">令咒：傷害 ×2</button>
         <button class="btn-crimson" onclick="useSeal('esc')">令咒：強制撤離</button>
       </div>
       <div class="row">
         <select id="id-target"></select>
-        <input id="id-guess" type="text" placeholder="輸入真名、外號或寶具名" style="flex:1; min-width:160px;" />
+        <input id="id-guess" type="text" placeholder="輸入真名、外號或寶具名" style="flex:1; min-width:150px;" />
         <button class="btn-crimson" onclick="sendIdentify()">真名看破</button>
       </div>
     </div>
 
-    <div id="night-panel" class="panel hidden">
-      <h2>黑夜行動・指令下達</h2>
-      <div id="night-btns" class="row"></div>
-    </div>
+    <div id="night-panel" class="panel hidden"><h2>黑夜行動</h2><div id="night-btns" class="row"></div></div>
 
     <div class="grid-2">
       <div class="panel"><h2>參戰御主現況</h2><div id="players-list"></div></div>
@@ -503,25 +237,25 @@
 
     <div class="panel">
       <h2>局內聊天室</h2>
-      <div id="chat-box" class="log-box" style="max-height:170px; margin-bottom:10px;"></div>
+      <div id="chat-box" class="log-box" style="max-height:160px; margin-bottom:10px;"></div>
       <div class="row">
-        <input id="chat-input" type="text" placeholder="輸入訊息..." maxlength="120" style="flex:1; min-width:160px;" onkeydown="if(event.key==='Enter') sendChat()" />
+        <input id="chat-input" type="text" placeholder="輸入訊息..." maxlength="120" style="flex:1;" onkeydown="if(event.key==='Enter') sendChat()" />
         <button class="btn-gold" onclick="sendChat()">送出</button>
       </div>
     </div>
   </section>
 </div>
 
-<!-- 一般通知視窗 -->
 <div id="modal-bg" class="modal-bg hidden" onclick="closeModal()">
   <div class="modal" onclick="event.stopPropagation()">
-    <h3 id="modal-title">通知</h3>
-    <p id="modal-body"></p>
-    <button class="btn-gold" onclick="closeModal()">確認</button>
+    <h3 id="modal-title">通知</h3><p id="modal-body"></p>
+    <div class="row" style="justify-content:flex-end;">
+      <button id="modal-copy-btn" class="btn-dark hidden" onclick="copyReportText()">複製戰報</button>
+      <button class="btn-gold" onclick="closeModal()">確認</button>
+    </div>
   </div>
 </div>
 
-<!-- 帳號引繼碼視窗 -->
 <div id="transfer-modal-bg" class="modal-bg hidden" onclick="closeTransferModal()">
   <div class="modal" onclick="event.stopPropagation()">
     <h3>🔑 帳號存檔與引繼碼</h3>
@@ -529,30 +263,18 @@
       <button id="tf-tab-save" class="tab-btn active" onclick="switchTransferTab('save')">產生／同步存檔</button>
       <button id="tf-tab-load" class="tab-btn" onclick="switchTransferTab('load')">繼承／還原進度</button>
     </div>
-
     <div id="tf-save-pane">
-      <p class="small" style="margin-bottom:10px;">將目前的「御主名稱、魔力稜鏡、已擁有聖遺物」同步至雲端，換裝置或清快取後可用引繼碼還原。</p>
-      <div class="item-box small" style="margin-bottom:12px;">
-        目前綁定引繼碼：<b id="tf-current-code" style="color:var(--gold-bright);">尚未綁定</b>
-      </div>
+      <div class="item-box small" style="margin-bottom:10px;">目前綁定：<b id="tf-current-code" style="color:var(--gold-bright);">尚未綁定</b></div>
       <label class="field-label">設定／驗證密碼（至少 4 碼）</label>
-      <input id="tf-save-pw" class="field-input" type="password" placeholder="輸入引繼密碼" maxlength="32" />
-      <div class="row" style="justify-content:flex-end;">
-        <button class="btn-dark" onclick="closeTransferModal()">取消</button>
-        <button class="btn-gold" onclick="submitSaveTransfer()">同步至雲端</button>
-      </div>
+      <input id="tf-save-pw" class="field-input" type="password" placeholder="輸入密碼" />
+      <div class="row" style="justify-content:flex-end;"><button class="btn-dark" onclick="closeTransferModal()">取消</button><button class="btn-gold" onclick="submitSaveTransfer()">同步至雲端</button></div>
     </div>
-
     <div id="tf-load-pane" class="hidden">
-      <p class="small" style="margin-bottom:10px;">輸入先前保存的引繼碼（例如 FYK-XXXX-XXXX）與密碼，即可還原進度。</p>
       <label class="field-label">引繼碼</label>
-      <input id="tf-load-code" class="field-input" type="text" placeholder="FYK-XXXX-XXXX" maxlength="16" style="text-transform:uppercase;" />
+      <input id="tf-load-code" class="field-input" type="text" placeholder="FYK-XXXX-XXXX" style="text-transform:uppercase;" />
       <label class="field-label">密碼</label>
-      <input id="tf-load-pw" class="field-input" type="password" placeholder="輸入引繼密碼" maxlength="32" />
-      <div class="row" style="justify-content:flex-end;">
-        <button class="btn-dark" onclick="closeTransferModal()">取消</button>
-        <button class="btn-crimson" onclick="submitLoadTransfer()">立即繼承</button>
-      </div>
+      <input id="tf-load-pw" class="field-input" type="password" placeholder="輸入密碼" />
+      <div class="row" style="justify-content:flex-end;"><button class="btn-dark" onclick="closeTransferModal()">取消</button><button class="btn-crimson" onclick="submitLoadTransfer()">立即繼承</button></div>
     </div>
   </div>
 </div>
@@ -561,51 +283,71 @@
   const RELIC_POOL = {{ relic_pool | tojson }};
   const RELIC_PRICE = {{ relic_price }};
   const MASTER_POOL = {{ master_pool | tojson }};
-  const socket = io({ transports: ["websocket", "polling"], reconnection: true, reconnectionAttempts: 10 });
+  const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
-  let myPid = localStorage.getItem("hgw_pid");
-  if (!myPid) { myPid = "P_" + Math.random().toString(36).slice(2, 10); localStorage.setItem("hgw_pid", myPid); }
+  let myPid = localStorage.getItem("hgw_pid") || ("P_" + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem("hgw_pid", myPid);
   let myName = localStorage.getItem("hgw_name") || "";
+  let myTitle = localStorage.getItem("hgw_title") || "【見習御主】";
   let prisms = parseInt(localStorage.getItem("hgw_prisms") || "100", 10);
+  let myWins = parseInt(localStorage.getItem("hgw_wins") || "0", 10);
+  let myGames = parseInt(localStorage.getItem("hgw_games") || "0", 10);
+  let myReveals = parseInt(localStorage.getItem("hgw_reveals") || "0", 10);
   let ownedRelics = JSON.parse(localStorage.getItem("hgw_relics") || "[]");
   let transferCode = localStorage.getItem("hgw_transfer_code") || "";
-  let selectedRelic = "";
-  let currentRoom = localStorage.getItem("hgw_room") || null;
-  let currentDuelId = null;
-  let currentPhase = "lobby";
-  let activeMeTab = "servant";
-  let lastChatLen = -1;
-  let lastLogLen = -1;
+  let sfxEnabled = (localStorage.getItem("hgw_sfx") !== "0");
+  let selectedRelic = "", currentRoom = localStorage.getItem("hgw_room") || null;
+  let currentDuelId = null, currentPhase = "lobby", activeMeTab = "servant";
+  let lastChatLen = -1, lastLogLen = -1, lastReportText = "";
 
-  function switchMeTab(tab) {
-    activeMeTab = tab;
-    document.getElementById("tab-servant").classList.toggle("active", tab === "servant");
-    document.getElementById("tab-master").classList.toggle("active", tab === "master");
-    document.getElementById("me-info").classList.toggle("hidden", tab !== "servant");
-    document.getElementById("me-master-info").classList.toggle("hidden", tab !== "master");
+  // === Web Audio 簡易音效引擎 ===
+  const audioCtx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
+  function playSfx(kind) {
+    if (!sfxEnabled || !audioCtx) return;
+    try {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      const t = audioCtx.currentTime;
+      if (kind === "np") { osc.type = "sawtooth"; osc.frequency.setValueAtTime(220, t); osc.frequency.exponentialRampToValueAtTime(660, t + 0.35); gain.gain.setValueAtTime(0.08, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45); osc.start(t); osc.stop(t + 0.45); }
+      else if (kind === "reveal") { osc.type = "triangle"; osc.frequency.setValueAtTime(523, t); osc.frequency.setValueAtTime(784, t + 0.12); gain.gain.setValueAtTime(0.09, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35); osc.start(t); osc.stop(t + 0.35); }
+      else if (kind === "death") { osc.type = "square"; osc.frequency.setValueAtTime(160, t); osc.frequency.exponentialRampToValueAtTime(55, t + 0.35); gain.gain.setValueAtTime(0.06, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4); osc.start(t); osc.stop(t + 0.4); }
+      else { osc.type = "sine"; osc.frequency.setValueAtTime(300, t); osc.frequency.exponentialRampToValueAtTime(180, t + 0.25); gain.gain.setValueAtTime(0.05, t); gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28); osc.start(t); osc.stop(t + 0.28); }
+    } catch (e) {}
+  }
+  function toggleSfx() {
+    sfxEnabled = !sfxEnabled; localStorage.setItem("hgw_sfx", sfxEnabled ? "1" : "0");
+    const txt = sfxEnabled ? "🔊 音效：開" : "🔇 音效：關";
+    document.getElementById("sfx-toggle-btn").textContent = txt;
+    document.getElementById("sfx-game-btn").textContent = sfxEnabled ? "🔊" : "🔇";
   }
 
-  document.getElementById("player-name").value = myName;
-  document.getElementById("prism-count").textContent = prisms;
+  function showNpBanner(name, npName) {
+    const b = document.getElementById("np-banner");
+    document.getElementById("np-banner-sub").textContent = `${name} — 寶具解放`;
+    document.getElementById("np-banner-main").textContent = `《${npName}》`;
+    b.classList.add("show");
+    setTimeout(() => b.classList.remove("show"), 2600);
+  }
 
   function saveLocal() {
     localStorage.setItem("hgw_name", myName);
+    localStorage.setItem("hgw_title", myTitle);
     localStorage.setItem("hgw_prisms", String(prisms));
+    localStorage.setItem("hgw_wins", String(myWins));
+    localStorage.setItem("hgw_games", String(myGames));
+    localStorage.setItem("hgw_reveals", String(myReveals));
     localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
     if (transferCode) localStorage.setItem("hgw_transfer_code", transferCode);
     document.getElementById("prism-count").textContent = prisms;
+    document.getElementById("lobby-title-badge").textContent = myTitle;
     document.getElementById("player-name").value = myName;
     syncTitleHud();
   }
+  saveLocal();
 
-  // === 引繼碼視窗控制 ===
-  function openTransferModal() {
-    document.getElementById("tf-current-code").textContent = transferCode || "尚未綁定";
-    document.getElementById("transfer-modal-bg").classList.remove("hidden");
-  }
-  function closeTransferModal() {
-    document.getElementById("transfer-modal-bg").classList.add("hidden");
-  }
+  function openTransferModal() { document.getElementById("tf-current-code").textContent = transferCode || "尚未綁定"; document.getElementById("transfer-modal-bg").classList.remove("hidden"); }
+  function closeTransferModal() { document.getElementById("transfer-modal-bg").classList.add("hidden"); }
   function switchTransferTab(tab) {
     document.getElementById("tf-tab-save").classList.toggle("active", tab === "save");
     document.getElementById("tf-tab-load").classList.toggle("active", tab === "load");
@@ -615,125 +357,67 @@
   function submitSaveTransfer() {
     const pw = (document.getElementById("tf-save-pw").value || "").trim();
     if (pw.length < 4) return showModal("提示", "密碼至少需要 4 個字元！");
-    socket.emit("save_transfer", {
-      code: transferCode,
-      password: pw,
-      name: getName(),
-      prisms: prisms,
-      relics: ownedRelics,
-    });
+    socket.emit("save_transfer", { code: transferCode, password: pw, name: getName(), prisms, relics: ownedRelics, wins: myWins, games: myGames, reveals: myReveals });
   }
   function submitLoadTransfer() {
     const code = (document.getElementById("tf-load-code").value || "").trim().toUpperCase();
     const pw = (document.getElementById("tf-load-pw").value || "").trim();
-    if (!code || !pw) return showModal("提示", "請輸入完整的引繼碼與密碼！");
     socket.emit("load_transfer", { code, password: pw });
   }
-
   socket.on("transfer_result", res => {
     if (!res.ok) return showModal("操作失敗", res.msg);
-    if (res.mode === "save") {
-      transferCode = res.code;
-      localStorage.setItem("hgw_transfer_code", transferCode);
-      document.getElementById("tf-current-code").textContent = transferCode;
-      document.getElementById("tf-save-pw").value = "";
-      closeTransferModal();
-      showModal("存檔同步成功", res.msg);
-    } else if (res.mode === "load") {
-      transferCode = res.code;
-      const d = res.data || {};
-      if (d.name) myName = d.name;
-      if (typeof d.prisms === "number") prisms = d.prisms;
-      if (Array.isArray(d.relics)) ownedRelics = d.relics;
-      saveLocal();
-      renderRelicSelect();
-      if (!document.getElementById("shop-card").classList.contains("hidden")) renderShop();
-      document.getElementById("tf-load-pw").value = "";
-      closeTransferModal();
-      showModal("繼承成功", res.msg);
-    }
+    transferCode = res.code;
+    const d = res.data || {};
+    if (d.name) myName = d.name;
+    if (d.title) myTitle = d.title;
+    if (typeof d.prisms === "number") prisms = d.prisms;
+    if (typeof d.wins === "number") myWins = d.wins;
+    if (typeof d.games === "number") myGames = d.games;
+    if (typeof d.reveals === "number") myReveals = d.reveals;
+    if (Array.isArray(d.relics)) ownedRelics = d.relics;
+    saveLocal(); renderRelicSelect();
+    if (!document.getElementById("shop-card").classList.contains("hidden")) renderShop();
+    closeTransferModal(); showModal(res.mode === "save" ? "存檔成功" : "繼承成功", res.msg);
   });
 
+  function switchMeTab(tab) {
+    activeMeTab = tab;
+    document.getElementById("tab-servant").classList.toggle("active", tab === "servant");
+    document.getElementById("tab-master").classList.toggle("active", tab === "master");
+    document.getElementById("me-info").classList.toggle("hidden", tab !== "servant");
+    document.getElementById("me-master-info").classList.toggle("hidden", tab !== "master");
+  }
   function backToLobby() {
     if (currentRoom && currentPhase === "lobby") socket.emit("leave_room_req", { code: currentRoom, pid: myPid });
-    document.getElementById("game-screen").classList.add("hidden");
-    document.getElementById("lobby-screen").classList.remove("hidden");
-    if (currentRoom && currentPhase !== "lobby") {
-      document.getElementById("resume-code").textContent = currentRoom;
-      document.getElementById("resume-bar").classList.remove("hidden");
-    } else {
-      currentRoom = null; localStorage.removeItem("hgw_room");
-      document.getElementById("resume-bar").classList.add("hidden");
-    }
+    document.getElementById("game-screen").classList.add("hidden"); document.getElementById("lobby-screen").classList.remove("hidden");
+    if (currentRoom && currentPhase !== "lobby") { document.getElementById("resume-code").textContent = currentRoom; document.getElementById("resume-bar").classList.remove("hidden"); }
+    else { currentRoom = null; localStorage.removeItem("hgw_room"); document.getElementById("resume-bar").classList.add("hidden"); }
     socket.emit("list_rooms");
   }
-
   function resumeLastRoom() { if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); }
   function disbandRoom() { if (currentRoom) socket.emit("disband_room", { code: currentRoom, pid: myPid }); }
-  function sendChat() {
-    const inp = document.getElementById("chat-input"), text = (inp.value || "").trim();
-    if (!text || !currentRoom) return;
-    socket.emit("chat_msg", { code: currentRoom, pid: myPid, text }); inp.value = "";
-  }
-
-  function renderRelicSelect() {
-    const sel = document.getElementById("relic-select"); if (!sel) return;
-    sel.innerHTML = `<option value="">不攜帶聖遺物</option>` + RELIC_POOL.filter(r => ownedRelics.includes(r.id)).map(r => `<option value="${r.id}" ${selectedRelic === r.id ? 'selected' : ''}>🔮 ${r.name}</option>`).join("");
-  }
+  function sendChat() { const inp = document.getElementById("chat-input"), text = (inp.value || "").trim(); if (!text || !currentRoom) return; socket.emit("chat_msg", { code: currentRoom, pid: myPid, text }); inp.value = ""; }
+  function renderRelicSelect() { const sel = document.getElementById("relic-select"); if (sel) sel.innerHTML = `<option value="">不攜帶聖遺物</option>` + RELIC_POOL.filter(r => ownedRelics.includes(r.id)).map(r => `<option value="${r.id}" ${selectedRelic === r.id ? 'selected' : ''}>🔮 ${r.name}</option>`).join(""); }
   renderRelicSelect();
-
-  function showModal(title, body) { document.getElementById("modal-title").textContent = title; document.getElementById("modal-body").textContent = body; document.getElementById("modal-bg").classList.remove("hidden"); }
+  function showModal(title, body, showCopy = false) { document.getElementById("modal-title").textContent = title; document.getElementById("modal-body").textContent = body; document.getElementById("modal-copy-btn").classList.toggle("hidden", !showCopy); document.getElementById("modal-bg").classList.remove("hidden"); }
   function closeModal() { document.getElementById("modal-bg").classList.add("hidden"); }
+  function copyReportText() { navigator.clipboard?.writeText(lastReportText); }
   function toggleShop() { const el = document.getElementById("shop-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderShop(); }
-  function toggleMasters() {
-    const el = document.getElementById("master-dex-card");
-    el.classList.toggle("hidden");
-    if (!el.classList.contains("hidden")) renderMasterDex();
-  }
-
-  function renderMasterDex() {
-    const wrap = document.getElementById("master-dex-list");
-    if (!wrap) return;
-    wrap.innerHTML = MASTER_POOL.map(m => {
-      const avatar = m.img
-        ? `<img class="master-avatar" src="${m.img}" alt="${m.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${m.name.charAt(0)}</div>'" />`
-        : `<div class="master-badge-avatar">${m.name.charAt(0)}</div>`;
-      return `
-        <div class="item-box">
-          <div class="row" style="align-items:flex-start; margin-bottom:8px;">
-            ${avatar}
-            <div style="flex:1; min-width:0;">
-              <b style="color:var(--gold-bright); font-size:1.02rem;">${m.name}</b>
-              <div class="small">出處：${m.series}</div>
-            </div>
-          </div>
-          <div class="small" style="margin-bottom:6px; white-space:pre-wrap;"><b style="color:var(--gold)">🔹 被動【${m.passive_name}】</b><br/>${m.passive_desc}</div>
-          <div class="small"><b style="color:var(--gold)">🪄 主動【${m.active_name}】</b>（CD ${m.cd}）<br/>${m.active_desc}</div>
-        </div>
-      `;
-    }).join("");
-  }
-
+  function toggleMasters() { const el = document.getElementById("master-dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderMasterDex(); }
+  function renderMasterDex() { document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => `<div class="item-box"><b style="color:var(--gold-bright)">${m.name}</b> <span class="small">（${m.series}）</span><div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div><div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div></div>`).join(""); }
   function renderShop() {
     const wrap = document.getElementById("shop-list"); wrap.innerHTML = "";
     RELIC_POOL.forEach(r => {
-      const owned = ownedRelics.includes(r.id);
-      const div = document.createElement("div"); div.className = "item-box";
+      const owned = ownedRelics.includes(r.id), div = document.createElement("div"); div.className = "item-box";
       div.innerHTML = `<b style="color:var(--gold-bright)">${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
-      const btn = document.createElement("button");
-      btn.textContent = owned ? "已持有" : `購入（${RELIC_PRICE} 稜鏡）`; btn.disabled = owned; btn.className = owned ? "btn-dark" : "btn-gold";
-      btn.onclick = () => {
-        if (prisms < RELIC_PRICE) return showModal("魔力稜鏡不足", `需要 ${RELIC_PRICE} 稜鏡，目前持有 ${prisms}。`);
-        prisms -= RELIC_PRICE; ownedRelics.push(r.id); saveLocal(); renderShop(); renderRelicSelect();
-        showModal("契約聖遺物入手", `已購入：${r.name}\n可於上方下拉選單選擇攜帶！`);
-      };
+      const btn = document.createElement("button"); btn.textContent = owned ? "已持有" : `購入（${RELIC_PRICE} 稜鏡）`; btn.disabled = owned; btn.className = owned ? "btn-dark" : "btn-gold";
+      btn.onclick = () => { if (prisms < RELIC_PRICE) return showModal("魔力稜鏡不足", `需要 ${RELIC_PRICE} 稜鏡。`); prisms -= RELIC_PRICE; ownedRelics.push(r.id); saveLocal(); renderShop(); renderRelicSelect(); };
       div.appendChild(btn); wrap.appendChild(div);
     });
   }
-
   function getName() { const v = document.getElementById("player-name").value.trim(); if (v) { myName = v; saveLocal(); } return myName || "無名御主"; }
-  function createRoom() { const mode = document.getElementById("room-mode")?.value || "ffa"; socket.emit("create_room", { name: getName(), pid: myPid, relic: selectedRelic || null, mode }); }
-  function joinRoom(codeOverride) { const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase(); if (!code) return showModal("提示", "請輸入 4 碼結界房號。"); socket.emit("join_room_req", { code, name: getName(), pid: myPid, relic: selectedRelic || null }); }
+  function createRoom() { socket.emit("create_room", { name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, mode: document.getElementById("room-mode")?.value || "ffa" }); }
+  function joinRoom(codeOverride) { const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase(); if (!code) return showModal("提示", "請輸入房號。"); socket.emit("join_room_req", { code, name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null }); }
   function addAI() { socket.emit("add_ai", { code: currentRoom }); }
   function fillAI() { socket.emit("fill_ai", { code: currentRoom }); }
   function startGame() { socket.emit("start_game", { code: currentRoom }); }
@@ -743,187 +427,101 @@
   function gatherIntel() { socket.emit("gather_intel", { code: currentRoom, pid: myPid }); }
   function castMaster() { socket.emit("cast_master", { code: currentRoom, pid: myPid }); }
   function useSeal(seal_type) { socket.emit("use_seal", { code: currentRoom, pid: myPid, seal_type }); }
-  function sendDuel(move) { socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move }); }
-  function sendIdentify() { const target_pid = document.getElementById("id-target").value, guess = document.getElementById("id-guess").value.trim(); if (!target_pid || !guess) return showModal("提示", "請選擇目標並輸入推測之真名。"); socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess }); document.getElementById("id-guess").value = ""; }
-  function copyRoomLink() { navigator.clipboard?.writeText(currentRoom); showModal("已複製房號", `結界房號：${currentRoom}\n將網址與房號交予盟友即可應召入局。`); }
+  function sendDuel(move) { const tSel = document.getElementById("duel-target"); socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move, target_pid: tSel ? tSel.value : null }); }
+  function sendIdentify() { const target_pid = document.getElementById("id-target").value, guess = document.getElementById("id-guess").value.trim(); if (!target_pid || !guess) return; socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess }); document.getElementById("id-guess").value = ""; }
+  function copyRoomLink() { navigator.clipboard?.writeText(currentRoom); showModal("已複製房號", `房號：${currentRoom}`); }
 
-  socket.on("connect", () => {
-    socket.emit("list_rooms");
-    if (currentRoom) {
-      document.getElementById("resume-code").textContent = currentRoom;
-      document.getElementById("resume-bar").classList.remove("hidden");
-      socket.emit("rejoin_room", { code: currentRoom, pid: myPid });
-    }
-  });
+  socket.on("sfx", d => playSfx(d.kind));
+  socket.on("np_banner", d => showNpBanner(d.name, d.np_name));
+  socket.on("connect", () => { socket.emit("list_rooms"); if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); });
   socket.on("error_msg", d => showModal("提示", d.msg));
   socket.on("private_msg", d => showModal(d.title, d.body));
-
-  socket.on("room_disbanded", d => {
-    currentRoom = null; currentPhase = "lobby"; localStorage.removeItem("hgw_room");
-    document.getElementById("game-screen").classList.add("hidden");
-    document.getElementById("lobby-screen").classList.remove("hidden");
-    document.getElementById("resume-bar").classList.add("hidden");
-    showModal("房間已解散", d.msg); socket.emit("list_rooms");
-  });
-
-  socket.on("chat_msg", m => {
-    const cb = document.getElementById("chat-box"); if (!cb) return;
-    const div = document.createElement("div"); div.className = "log-line";
-    div.innerHTML = `<b style="color:${m.is_host ? 'var(--gold-bright)' : 'var(--gold)'}">${m.name}${m.is_host ? '（房主）' : ''}</b>：`;
-    const span = document.createElement("span"); span.textContent = m.text;
-    div.appendChild(span); cb.appendChild(div); cb.scrollTop = cb.scrollHeight;
-  });
-
+  socket.on("room_disbanded", d => { currentRoom = null; localStorage.removeItem("hgw_room"); backToLobby(); showModal("房間已解散", d.msg); });
+  socket.on("chat_msg", m => { const cb = document.getElementById("chat-box"); if (!cb) return; const div = document.createElement("div"); div.className = "log-line"; div.innerHTML = `<b style="color:${m.is_host ? 'var(--gold-bright)' : 'var(--gold)'}">${m.title || ''}${m.name}</b>：`; const sp = document.createElement("span"); sp.textContent = m.text; div.appendChild(sp); cb.appendChild(div); cb.scrollTop = cb.scrollHeight; });
   socket.on("lobby_list", d => {
-    const box = document.getElementById("room-list");
-    box.innerHTML = d.rooms.length ? d.rooms.map(r => {
+    document.getElementById("room-list").innerHTML = d.rooms.length ? d.rooms.map(r => {
       const isMine = r.member_pids && r.member_pids.includes(myPid);
-      const status = r.started ? '<span class="tag tag-crimson">對戰中</span>' : '<span class="tag">待機中</span>';
-      const modeTag = r.mode === "team7v7" ? '<span class="tag">7v7</span>' : '';
-      const btnText = isMine ? '回到對局' : (r.started ? '已開戰' : '入局');
-      const disabled = (!isMine && r.started) ? 'disabled' : '';
-      return `<div class="room-pill"><div><b style="color:var(--gold-bright)">${r.code}</b> ${modeTag} ${status}｜房主：${r.host}｜${r.count}/${r.max_players || 7} 騎</div><button class="${isMine ? 'btn-crimson' : 'btn-gold'}" ${disabled} onclick="joinRoom('${r.code}')">${btnText}</button></div>`;
-    }).join("") : `<p class="small">此刻寂靜無聲。建立房間，成為第一位立下契約的御主吧。</p>`;
+      return `<div class="room-pill"><div><b style="color:var(--gold-bright)">${r.code}</b>｜房主：${r.host}｜${r.count}/${r.max_players} 騎</div><button class="${isMine ? 'btn-crimson' : 'btn-gold'}" ${(!isMine && r.started) ? 'disabled' : ''} onclick="joinRoom('${r.code}')">${isMine ? '回到對局' : (r.started ? '已開戰' : '入局')}</button></div>`;
+    }).join("") : `<p class="small">此刻寂靜無聲。</p>`;
   });
-
-  socket.on("joined_room", d => {
-    enterLobbyFromTitle();
-    currentRoom = d.code; localStorage.setItem("hgw_room", d.code);
-    document.getElementById("lobby-screen").classList.add("hidden");
-    document.getElementById("game-screen").classList.remove("hidden");
-    document.getElementById("room-code").textContent = d.code;
-  });
+  socket.on("joined_room", d => { enterLobbyFromTitle(); currentRoom = d.code; localStorage.setItem("hgw_room", d.code); document.getElementById("lobby-screen").classList.add("hidden"); document.getElementById("game-screen").classList.remove("hidden"); document.getElementById("room-code").textContent = d.code; });
 
   socket.on("game_over", d => {
     localStorage.removeItem("hgw_room");
-    const meR = d.rewards[myPid];
-    if (meR) { prisms += meR.gain; saveLocal(); showModal("聖杯戰爭・終局", `${d.winner_text}\n\n名次：第 ${meR.rank} 名\n獲得魔力稜鏡：+${meR.gain}（總計 ${prisms}）`); }
-    else showModal("聖杯戰爭・終局", d.winner_text);
+    const meR = d.rewards[myPid], rep = d.report || {};
+    if (meR) {
+      prisms += meR.gain; myGames += 1; if (meR.won) myWins += 1; myReveals += (meR.reveals || 0);
+      saveLocal();
+    }
+    const text = `${d.winner_text}\n\n【賽後戰報】\n• 總回合數：${rep.rounds || 1} 回合\n• 本場 MVP（最高傷害）：${rep.mvp_name}（${rep.mvp_dmg} 傷）\n• 真名看破王：${rep.det_name}（${rep.det_cnt} 次）` + (meR ? `\n\n你的名次：第 ${meR.rank} 名｜獲得稜鏡：+${meR.gain}` : "");
+    lastReportText = text;
+    showModal("聖杯戰爭・終局", text, true);
   });
 
   socket.on("room_state", st => {
     currentPhase = st.phase;
-    const phaseMap = { lobby: "待機中", equip: "禮裝擇定", day: "白晝", night: "黑夜", combat: "遭遇戰", ended: "終局" };
-    document.getElementById("phase-badge").textContent = phaseMap[st.phase] || st.phase;
+    document.getElementById("phase-badge").textContent = { lobby: "待機中", equip: "禮裝擇定", day: "白晝", night: "黑夜", combat: "遭遇戰", ended: "終局" }[st.phase] || st.phase;
     document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
-    const dBtn = document.getElementById("disband-btn");
-    if (dBtn) dBtn.classList.toggle("hidden", st.host_pid !== myPid);
-    const cb = document.getElementById("chat-box");
-    if (cb && st.chats && st.chats.length !== lastChatLen) {
-      lastChatLen = st.chats.length;
-      cb.innerHTML = st.chats.map(m => `<div class="log-line"><b style="color:${m.is_host ? 'var(--gold-bright)' : 'var(--gold)'}">${m.name}${m.is_host ? '（房主）' : ''}</b>：${m.text.replace(/</g, "&lt;")}</div>`).join("");
-      cb.scrollTop = cb.scrollHeight;
-    }
+    document.getElementById("disband-btn")?.classList.toggle("hidden", st.host_pid !== myPid);
     const show = (id, cond) => document.getElementById(id).classList.toggle("hidden", !cond);
     show("waiting-panel", st.phase === "lobby"); show("equip-panel", st.phase === "equip" && st.me && !st.me.mystic_code);
     show("me-panel", !!st.me); show("day-panel", st.phase === "day" && st.me && st.me.alive);
     show("night-panel", st.phase === "night" && st.me && st.me.alive); show("duel-panel", !!st.duel);
-
     if (st.phase === "lobby") {
-      document.getElementById("member-list").innerHTML = st.members.map((m, i) => {
-        const tb = m.team === "red" ? '<span class="tag tag-crimson">紅方</span>' : (m.team === "black" ? '<span class="tag">黑方</span>' : '');
-        return `<div class="item-box">${i+1}. ${tb} ${m.name} ${m.is_ai ? '<span class="tag">AI</span>' : ''}</div>`;
-      }).join("");
+      document.getElementById("member-list").innerHTML = st.members.map((m, i) => `<div class="item-box">${i+1}. <span class="tag tag-creator">${m.title || ''}</span> ${m.name} ${m.is_ai ? '<span class="tag">AI</span>' : ''}</div>`).join("");
     }
     if (st.me) {
-      const m = st.me, stars = "★".repeat(m.rarity);
-      const artHtml = m.art_url ? `<img class="servant-art" src="${m.art_url}" alt="${m.true_name}" />` : "";
-      const masterImgHtml = m.master.img ? `<img class="master-avatar" src="${m.master.img}" alt="${m.master.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${m.master.name.charAt(0)}</div>'" />` : `<div class="master-badge-avatar">${m.master.name.charAt(0)}</div>`;
-      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${artHtml}<div style="flex:1; min-width:0;"><div class="row" style="margin-bottom:8px;">${masterImgHtml}<div><b style="color:var(--gold-bright); font-size:1.05rem;">${stars} ${m.servant_class}・${m.true_name}</b><br/><span class="tag">御主：${m.master.name}</span> ${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""} <span class="tag tag-crimson">令咒：${m.seals}</span></div></div><div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕｜消費 MP ${m.np_cost}｜ATK ${m.atk_max}（×${m.atk_mult}）</div><div class="item-box" style="margin:6px 0 8px; padding:7px 10px; border-color:rgba(200,169,110,0.38);"><b style="color:var(--gold-bright);">⚜️ 職階能力（${m.servant_class}）</b>：<span class="small" style="color:var(--text);">${m.passive_name}</span></div><div class="small">保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div><div class="small" style="margin-top:4px; line-height:1.6;">特殊技能／詞條：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div></div></div><div class="stats-grid"><div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div><div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div><div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div><div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div><div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div><div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div></div><div class="grid-2" style="margin-top:8px;"><div><div class="small">HP ${m.hp} / ${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp} / ${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div><div class="small" style="margin-top:8px;">目前據點：<b style="color:var(--gold)">${m.location || "尚未部署"}</b> ${m.fortified ? "〔已加固〕" : ""}｜爆擊率 ${m.luck_crit}%｜撤退率 ${m.escape_rate}%</div>`;
-      document.getElementById("me-master-info").innerHTML = `<div class="portrait-wrap">${masterImgHtml}<div style="flex:1; min-width:0;"><b style="color:var(--gold-bright); font-size:1.15rem;">${m.master.name}</b><div class="small" style="margin:4px 0 8px;">出處：${m.master.series}</div><div class="row" style="margin-bottom:10px;"><span class="tag tag-crimson">剩餘令咒：${m.seals} 劃</span><span class="tag">魔力上限：${m.max_mp} MP</span>${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""}</div><div class="item-box"><div><b style="color:var(--gold-bright)">🔹 被動【${m.master.passive_name}】</b></div><div class="small" style="margin-top:4px; white-space:pre-wrap;">${m.master.passive_desc}</div></div><div class="item-box"><div><b style="color:var(--gold-bright)">🪄 主動【${m.master.active_name}】</b>（冷卻 ${m.master.cd} 回合）</div><div class="small" style="margin-top:4px;">${m.master.active_desc}</div><div class="small" style="margin-top:6px; color:${m.master_cd > 0 ? '#e28d96' : '#81c784'};">狀態：${m.master_active ? '本回合已啟動' : (m.master_cd > 0 ? `冷卻中（剩餘 ${m.master_cd} 回合）` : '✨ 就緒可發動')}</div></div></div></div>`;
-      switchMeTab(activeMeTab);
+      const m = st.me;
+      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${m.art_url ? `<img class="servant-art" src="${m.art_url}" />` : ""}<div style="flex:1;"><b style="color:var(--gold-bright); font-size:1.05rem;">${"★".repeat(m.rarity)} ${m.servant_class}・${m.true_name}</b><div class="small" style="margin:4px 0;">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div><div class="small" style="line-height:1.6;">詞條：${m.special_skills.join("、") || "無"}</div></div></div><div class="grid-2"><div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div>`;
+      document.getElementById("me-master-info").innerHTML = `<div class="item-box"><b style="color:var(--gold-bright)">${m.master.name}</b><div class="small">被動【${m.master.passive_name}】：${m.master.passive_desc}</div><div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div></div>`;
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
       if (st.phase === "day") {
-        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => {
-          const isCur = m.location === loc;
-          const locked = m.fortified && !isCur;
-          const label = (m.fortified && isCur) ? `${loc}（留守）` : loc;
-          return `<button class="${isCur ? 'btn-gold' : 'btn-dark'}" ${locked ? 'disabled' : ''} onclick="pickLoc('${loc}')">${label}</button>`;
-        }).join("");
+        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`).join("");
         document.getElementById("intel-btn").disabled = m.gathered_intel;
-        const mBtn = document.getElementById("master-btn"); if (mBtn) mBtn.disabled = m.master_cd > 0 || m.master_active;
+        document.getElementById("master-btn").disabled = m.master_cd > 0 || m.master_active;
         document.getElementById("id-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
       }
       if (st.phase === "night") {
         const inChurch = m.location === (st.church_name || "冬木教會") && st.church_safe;
         document.getElementById("night-btns").innerHTML = inChurch
           ? `<button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_chat')">與神父言談</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_quit')">棄權退場</button>`
-          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('sabotage')">破壞陣地</button>${m.fortified ? `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">拆除陣地</button>` : ""}`;
+          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('sabotage')">破壞陣地</button>`;
       }
     }
     if (st.duel) {
       currentDuelId = st.duel.id;
-      const madLock = !!(st.me && st.me.madness_locked_this_turn);
-      const sdLock = !!st.duel.sudden_death;
-      document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}` + (sdLock ? "（第二回合突襲戰）" : "");
-      let desc = st.duel.picked
-        ? `已下達指令，靜候 ${st.duel.opp_name} 行動……`
-        : `遭遇對象：${st.duel.opp_name}（HP ${st.duel.opp_hp} / MP ${st.duel.opp_mp}），請秘密決定行動：`;
-      if (madLock && !st.duel.picked) desc += " ⚠️【狂氣失控】本回合無法反擊與撤退！";
-      if (sdLock && !st.duel.picked) desc += " ⚠️ 本回合禁止解放寶具！";
-      document.getElementById("duel-desc").textContent = desc;
-      const npBtn = document.getElementById("duel-np-btn");
-      if (npBtn && st.me) npBtn.textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
+      const tWrap = document.getElementById("duel-target-wrap"), tSel = document.getElementById("duel-target");
+      if (st.duel.opponents && st.duel.opponents.length >= 2) {
+        tWrap.classList.remove("hidden");
+        tSel.innerHTML = st.duel.opponents.map(o => `<option value="${o.pid}">${o.name}（HP ${o.hp}）</option>`).join("");
+      } else tWrap.classList.add("hidden");
+      const madLock = !!(st.me && st.me.madness_locked_this_turn), sdLock = !!st.duel.sudden_death;
+      document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}` + (sdLock ? "（突襲戰）" : "");
+      document.getElementById("duel-desc").textContent = st.duel.picked ? "已下達指令，靜候對手……" : `遭遇對象：${st.duel.opp_name}`;
+      if (st.me) document.getElementById("duel-np-btn").textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
       document.getElementById("duel-strike-btn").disabled = st.duel.picked;
       document.getElementById("duel-ambush-btn").disabled = st.duel.picked;
       document.getElementById("duel-counter-btn").disabled = st.duel.picked || madLock;
       document.getElementById("duel-flee-btn").disabled = st.duel.picked || madLock;
       document.getElementById("duel-np-btn").disabled = st.duel.picked || sdLock;
     }
-    document.getElementById("players-list").innerHTML = st.players.map(p => {
-      const tb = p.team === "red" ? '<span class="tag tag-crimson">紅方</span>' : (p.team === "black" ? '<span class="tag">黑方</span>' : '');
-      return `<div class="item-box ${p.alive ? '' : 'dead'}" style="display:flex; align-items:center; gap:10px;">${p.face_url ? `<img class="face-icon" src="${p.face_url}" alt="" />` : ""}<div style="flex:1;">${tb} <b style="color:var(--gold-bright)">${p.name}</b> ${p.is_ai ? '<span class="tag">AI</span>' : ''}｜御主：${p.master_name} ${p.fortified ? '〔固〕' : ''}<div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜令咒 ${p.seals}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div></div>`;
-    }).join("");
+    document.getElementById("players-list").innerHTML = st.players.map(p => `<div class="item-box ${p.alive ? '' : 'dead'}"><span class="tag tag-creator">${p.title || ''}</span> <b style="color:var(--gold-bright)">${p.name}</b>｜御主：${p.master_name}<div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div>`).join("");
     const lb = document.getElementById("log-box");
-    if (lb && st.logs && st.logs.length !== lastLogLen) {
-      lastLogLen = st.logs.length;
-      lb.innerHTML = st.logs.map(l => `<div class="log-line log-${l.kind}">${l.text}</div>`).join("");
-      lb.scrollTop = lb.scrollHeight;
-    }
+    if (lb && st.logs && st.logs.length !== lastLogLen) { lastLogLen = st.logs.length; lb.innerHTML = st.logs.map(l => `<div class="log-line log-${l.kind}">${l.text}</div>`).join(""); lb.scrollTop = lb.scrollHeight; }
   });
-
   socket.on("log", l => { const lb = document.getElementById("log-box"); if (!lb) return; const div = document.createElement("div"); div.className = `log-line log-${l.kind}`; div.textContent = l.text; lb.appendChild(div); lb.scrollTop = lb.scrollHeight; });
 
-  function forceResync() {
-    if (!currentRoom) return;
-    if (!socket.connected) socket.connect();
-    else socket.emit("rejoin_room", { code: currentRoom, pid: myPid });
-  }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") forceResync(); });
-  window.addEventListener("pageshow", (e) => { if (e.persisted) forceResync(); });
-  window.addEventListener("online", () => forceResync());
-  socket.on("reconnect", () => { if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); });
-
-  // === 封面式主介面控制 ===
   function syncTitleHud() {
-    const tn = document.getElementById("title-player-name");
-    const tp = document.getElementById("title-prism-count");
-    const ta = document.getElementById("title-avatar-char");
-    if (tn) tn.textContent = myName || "FUYUKI-01";
-    if (tp) tp.textContent = String(prisms);
-    if (ta) ta.textContent = (myName && myName.trim()) ? myName.trim().charAt(0) : "御";
+    document.getElementById("title-player-name").textContent = myName || "FUYUKI-01";
+    document.getElementById("title-player-title").textContent = myTitle;
+    document.getElementById("title-prism-count").textContent = String(prisms);
+    document.getElementById("title-wins").textContent = String(myWins);
+    document.getElementById("title-games").textContent = String(myGames);
+    document.getElementById("title-avatar-char").textContent = (myName && myName.trim()) ? myName.trim().charAt(0) : "御";
   }
   syncTitleHud();
-
-  function enterLobbyFromTitle() {
-    const ts = document.getElementById("title-screen");
-    if (!ts) return;
-    ts.style.opacity = "0";
-    setTimeout(() => { ts.classList.add("hidden"); }, 420);
-  }
-
-  function enterLobbyAndOpen(target) {
-    enterLobbyFromTitle();
-    if (target === "masters") {
-      const el = document.getElementById("master-dex-card");
-      el.classList.remove("hidden");
-      renderMasterDex();
-    } else if (target === "shop") {
-      const el = document.getElementById("shop-card");
-      el.classList.remove("hidden");
-      renderShop();
-    }
-  }
+  function enterLobbyFromTitle() { const ts = document.getElementById("title-screen"); if (!ts) return; ts.style.opacity = "0"; setTimeout(() => ts.classList.add("hidden"), 420); }
+  function enterLobbyAndOpen(target) { enterLobbyFromTitle(); if (target === "masters") toggleMasters(); else if (target === "shop") toggleShop(); }
 </script>
 </body>
 </html>
