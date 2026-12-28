@@ -14,7 +14,7 @@
     body { font-family: "Noto Serif TC", "PMingLiU", serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px 14px 48px; letter-spacing: 0.03em; }
     .container { max-width: 960px; margin: 0 auto; position: relative; z-index: 2; }
 
-    /* 冬木市動態背景層 */
+    /* 冬木市動態背景層（電腦橫版 fuyuki_bg.jpg） */
     .fuyuki-bg {
       position: fixed;
       inset: 0;
@@ -29,11 +29,11 @@
     .fuyuki-bg-img {
       position: absolute;
       inset: -4%;
-      background-image: url('/static/fuyuki_bg.jpg');
+      background-image: url('/static/fuyuki_bg.jpg?v=2');
       background-size: cover;
       background-position: center bottom;
-      opacity: 0.26;
-      filter: saturate(0.85) contrast(1.08);
+      opacity: 0.45;
+      filter: saturate(0.95) contrast(1.05);
       animation: fuyukiPan 26s ease-in-out infinite alternate;
       will-change: transform;
     }
@@ -126,7 +126,7 @@
       justify-content: space-between;
       background:
         linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
-        url('/static/title_bg.jpg') center center / cover no-repeat;
+        url('/static/title_bg.jpg?v=2') center center / cover no-repeat;
       transition: opacity 0.45s ease;
     }
     .title-hud-top {
@@ -231,12 +231,17 @@
       margin-top: 2px;
     }
 
-    /* === 手機直式螢幕專用封面圖 === */
+    /* === 手機直式螢幕專用封面圖與大廳背景 === */
     @media (max-width: 768px) and (orientation: portrait) {
       #title-screen {
         background:
           linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
-          url('/static/title_bg_mobile.jpg') center center / cover no-repeat;
+          url('/static/title_bg_mobile.jpg?v=2') center center / cover no-repeat;
+      }
+      .fuyuki-bg-img {
+        background-image: url('/static/fuyuki_bg_mobile.jpg?v=2');
+        background-position: center center;
+        opacity: 0.45;
       }
       .title-hud-top {
         padding: 12px 14px;
