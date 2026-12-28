@@ -116,6 +116,121 @@
       100% { transform: translate3d(var(--drift, 24px), -92vh, 0) scale(0.3); opacity: 0; }
     }
 
+    /* === 封面式主介面（Title Screen） === */
+    #title-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background:
+        linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
+        url('/static/title_bg.jpg') center center / cover no-repeat;
+      transition: opacity 0.45s ease;
+    }
+    .title-hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 18px 22px;
+    }
+    .title-player-card {
+      background: rgba(10, 12, 20, 0.78);
+      border: 1px solid rgba(200, 169, 110, 0.55);
+      box-shadow: 0 6px 22px rgba(0,0,0,0.6), inset 0 0 12px rgba(200,169,110,0.12);
+      padding: 8px 16px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      backdrop-filter: blur(6px);
+    }
+    .title-avatar-ring {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-bright);
+      background: linear-gradient(135deg, #2b0f18, #0c0e18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold-bright);
+      font-weight: 700;
+      font-size: 1.15rem;
+    }
+    .title-center-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 42px;
+    }
+    .tap-start-btn {
+      font-family: "Cinzel", "Noto Serif TC", serif;
+      background: linear-gradient(180deg, rgba(24,38,60,0.88) 0%, rgba(12,18,32,0.94) 100%);
+      border: 2px solid var(--gold-bright);
+      color: #fff4d2;
+      padding: 14px 48px;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      border-radius: 4px;
+      box-shadow: 0 0 28px rgba(200,169,110,0.45), inset 0 0 16px rgba(100,165,255,0.22);
+      cursor: pointer;
+      animation: titlePulse 2.4s ease-in-out infinite;
+    }
+    .tap-start-btn span {
+      display: block;
+      font-size: 0.72rem;
+      letter-spacing: 0.28em;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+    @keyframes titlePulse {
+      0%, 100% { box-shadow: 0 0 22px rgba(200,169,110,0.38), inset 0 0 14px rgba(100,165,255,0.18); transform: scale(1); }
+      50%      { box-shadow: 0 0 38px rgba(230,207,155,0.72), inset 0 0 22px rgba(100,165,255,0.35); transform: scale(1.03); }
+    }
+    .title-bottom-nav {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 16px 20px;
+      background: linear-gradient(180deg, transparent 0%, rgba(6,6,12,0.88) 45%);
+    }
+    .title-nav-btn {
+      background: rgba(12, 14, 22, 0.86);
+      border: 1px solid rgba(200, 169, 110, 0.55);
+      color: var(--gold-bright);
+      padding: 8px 18px;
+      min-width: 112px;
+      text-align: center;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      backdrop-filter: blur(4px);
+    }
+    .title-nav-btn:hover {
+      background: rgba(143, 29, 44, 0.78);
+      border-color: var(--gold-bright);
+      transform: translateY(-2px);
+    }
+    .title-nav-btn .en {
+      display: block;
+      font-family: "Cinzel", serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      color: #fff6e0;
+    }
+    .title-nav-btn .zh {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--gold);
+      margin-top: 2px;
+    }
+
     header { text-align: center; padding: 26px 0 24px; margin-bottom: 24px; border-bottom: 1px solid var(--gold-dim); position: relative; }
     header::after { content: "◆"; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 10px; color: var(--gold); font-size: 0.85rem; }
     .en-sub { font-family: "Cinzel", serif; font-size: 0.78rem; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
@@ -200,6 +315,33 @@
   <span class="ember" style="left:67%; animation-duration:13s; animation-delay:3.2s; --drift:-30px;"></span>
   <span class="ember" style="left:79%; animation-duration:11s; animation-delay:0.6s; --drift:20px;"></span>
   <span class="ember" style="left:90%; animation-duration:16s; animation-delay:2s;   --drift:-25px;"></span>
+</div>
+
+<div id="title-screen">
+  <div class="title-hud-top">
+    <div class="title-player-card">
+      <div class="title-avatar-ring" id="title-avatar-char">御</div>
+      <div>
+        <div style="font-family:'Cinzel',serif; color:var(--gold-bright); font-size:0.92rem; font-weight:700;" id="title-player-name">FUYUKI-01</div>
+        <div class="small" style="color:#dfd5be;">魔力稜鏡：<b id="title-prism-count" style="color:var(--gold-bright);">100</b></div>
+      </div>
+    </div>
+    <div class="tag" style="background:rgba(10,12,20,0.75); padding:6px 12px;">FUYUKI CITY・THE SEVENTH RITUAL</div>
+  </div>
+
+  <div class="title-center-area">
+    <button class="tap-start-btn" onclick="enterLobbyFromTitle()">
+      TAP TO START
+      <span>ENTER THE WAR</span>
+    </button>
+  </div>
+
+  <div class="title-bottom-nav">
+    <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">SUMMON</span><span class="zh">開啟儀式</span></button>
+    <button class="title-nav-btn" onclick="enterLobbyAndOpen('masters')"><span class="en">MASTERS</span><span class="zh">御主圖鑑</span></button>
+    <button class="title-nav-btn" onclick="enterLobbyAndOpen('shop')"><span class="en">SHOP</span><span class="zh">聖遺物工房</span></button>
+    <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">WAR ARCHIVE</span><span class="zh">觀測房間</span></button>
+  </div>
 </div>
 
 <div class="container">
@@ -386,6 +528,7 @@
     localStorage.setItem("hgw_prisms", String(prisms));
     localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
     document.getElementById("prism-count").textContent = prisms;
+    syncTitleHud();
   }
 
   function backToLobby() {
@@ -521,6 +664,7 @@
   });
 
   socket.on("joined_room", d => {
+    enterLobbyFromTitle();
     currentRoom = d.code; localStorage.setItem("hgw_room", d.code);
     document.getElementById("lobby-screen").classList.add("hidden");
     document.getElementById("game-screen").classList.remove("hidden");
@@ -615,6 +759,37 @@
   window.addEventListener("pageshow", (e) => { if (e.persisted) forceResync(); });
   window.addEventListener("online", () => forceResync());
   socket.on("reconnect", () => { if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); });
+
+  // === 封面式主介面控制 ===
+  function syncTitleHud() {
+    const tn = document.getElementById("title-player-name");
+    const tp = document.getElementById("title-prism-count");
+    const ta = document.getElementById("title-avatar-char");
+    if (tn) tn.textContent = myName || "FUYUKI-01";
+    if (tp) tp.textContent = String(prisms);
+    if (ta) ta.textContent = (myName && myName.trim()) ? myName.trim().charAt(0) : "御";
+  }
+  syncTitleHud();
+
+  function enterLobbyFromTitle() {
+    const ts = document.getElementById("title-screen");
+    if (!ts) return;
+    ts.style.opacity = "0";
+    setTimeout(() => { ts.classList.add("hidden"); }, 420);
+  }
+
+  function enterLobbyAndOpen(target) {
+    enterLobbyFromTitle();
+    if (target === "masters") {
+      const el = document.getElementById("master-dex-card");
+      el.classList.remove("hidden");
+      renderMasterDex();
+    } else if (target === "shop") {
+      const el = document.getElementById("shop-card");
+      el.classList.remove("hidden");
+      renderShop();
+    }
+  }
 </script>
 </body>
 </html>
