@@ -231,6 +231,48 @@
       margin-top: 2px;
     }
 
+    /* === 手機直式螢幕專用封面圖 === */
+    @media (max-width: 768px) and (orientation: portrait) {
+      #title-screen {
+        background:
+          linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%),
+          url('/static/title_bg_mobile.jpg') center center / cover no-repeat;
+      }
+      .title-hud-top {
+        padding: 12px 14px;
+      }
+      .title-player-card {
+        padding: 6px 12px;
+        gap: 8px;
+      }
+      .title-avatar-ring {
+        width: 36px;
+        height: 36px;
+        font-size: 1rem;
+      }
+      .title-center-area {
+        padding-bottom: 24px;
+      }
+      .tap-start-btn {
+        padding: 12px 34px;
+        font-size: 1.05rem;
+      }
+      .title-bottom-nav {
+        gap: 6px;
+        padding: 10px 10px 16px;
+      }
+      .title-nav-btn {
+        min-width: 76px;
+        padding: 6px 8px;
+      }
+      .title-nav-btn .en {
+        font-size: 0.68rem;
+      }
+      .title-nav-btn .zh {
+        font-size: 0.7rem;
+      }
+    }
+
     header { text-align: center; padding: 26px 0 24px; margin-bottom: 24px; border-bottom: 1px solid var(--gold-dim); position: relative; }
     header::after { content: "◆"; position: absolute; bottom: -9px; left: 50%; transform: translateX(-50%); background: var(--bg); padding: 0 10px; color: var(--gold); font-size: 0.85rem; }
     .en-sub { font-family: "Cinzel", serif; font-size: 0.78rem; letter-spacing: 0.35em; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
