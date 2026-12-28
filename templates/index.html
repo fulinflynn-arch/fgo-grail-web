@@ -140,6 +140,7 @@
       <div class="row">
         <button class="btn-dark" onclick="addAI()">召喚人造御主（AI）</button>
         <button id="start-btn" class="btn-crimson" onclick="startGame()">正式開戰</button>
+        <button id="disband-btn" class="btn-dark hidden" onclick="disbandRoom()">解散房間</button>
       </div>
     </div>
 
@@ -196,6 +197,15 @@
       <div class="panel"><h2>參戰御主現況</h2><div id="players-list"></div></div>
       <div class="panel"><h2>戰局紀錄</h2><div id="log-box" class="log-box"></div></div>
     </div>
+
+    <div class="panel">
+      <h2>局內聊天室</h2>
+      <div id="chat-box" class="log-box" style="max-height:170px; margin-bottom:10px;"></div>
+      <div class="row">
+        <input id="chat-input" type="text" placeholder="輸入訊息..." maxlength="120" style="flex:1; min-width:160px;" onkeydown="if(event.key==='Enter') sendChat()" />
+        <button class="btn-gold" onclick="sendChat()">送出</button>
+      </div>
+    </div>
   </section>
 </div>
 
@@ -219,6 +229,7 @@
   let selectedRelic = "";
   let currentRoom = localStorage.getItem("hgw_room") || null;
   let currentDuelId = null;
+  let currentPhase = "lobby";
   let activeMeTab = "servant";
 
   function switchMeTab(tab) {
@@ -240,17 +251,30 @@
   }
 
   function backToLobby() {
+    if (currentRoom && currentPhase === "lobby") {
+      socket.emit("leave_room_req", { code: currentRoom, pid: myPid });
+    }
     document.getElementById("game-screen").classList.add("hidden");
     document.getElementById("lobby-screen").classList.remove("hidden");
-    if (currentRoom) {
+    if (currentRoom && currentPhase !== "lobby") {
       document.getElementById("resume-code").textContent = currentRoom;
       document.getElementById("resume-bar").classList.remove("hidden");
+    } else {
+      currentRoom = null;
+      localStorage.removeItem("hgw_room");
+      document.getElementById("resume-bar").classList.add("hidden");
     }
     socket.emit("list_rooms");
   }
 
-  function resumeLastRoom() {
-    if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid });
+  function resumeLastRoom() { if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); }
+  function disbandRoom() { if (currentRoom) socket.emit("disband_room", { code: currentRoom, pid: myPid }); }
+  function sendChat() {
+    const inp = document.getElementById("chat-input");
+    const text = (inp.value || "").trim();
+    if (!text || !currentRoom) return;
+    socket.emit("chat_msg", { code: currentRoom, pid: myPid, text });
+    inp.value = "";
   }
 
   function renderRelicSelect() {
@@ -295,7 +319,6 @@
   function sendDuel(move) { socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move }); }
   function sendIdentify() { const target_pid = document.getElementById("id-target").value, guess = document.getElementById("id-guess").value.trim(); if (!target_pid || !guess) return showModal("提示", "請選擇目標並輸入推測之真名。"); socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess }); document.getElementById("id-guess").value = ""; }
   function copyRoomLink() { navigator.clipboard?.writeText(currentRoom); showModal("已複製房號", `結界房號：${currentRoom}\n將網址與房號交予盟友即可應召入局。`); }
-
   socket.on("connect", () => {
     socket.emit("list_rooms");
     if (currentRoom) {
@@ -306,6 +329,22 @@
   });
   socket.on("error_msg", d => showModal("提示", d.msg));
   socket.on("private_msg", d => showModal(d.title, d.body));
+
+  socket.on("room_disbanded", d => {
+    currentRoom = null; currentPhase = "lobby"; localStorage.removeItem("hgw_room");
+    document.getElementById("game-screen").classList.add("hidden");
+    document.getElementById("lobby-screen").classList.remove("hidden");
+    document.getElementById("resume-bar").classList.add("hidden");
+    showModal("房間已解散", d.msg); socket.emit("list_rooms");
+  });
+
+  socket.on("chat_msg", m => {
+    const cb = document.getElementById("chat-box"); if (!cb) return;
+    const div = document.createElement("div"); div.className = "log-line";
+    div.innerHTML = `<b style="color:${m.is_host ? 'var(--gold-bright)' : 'var(--gold)'}">${m.name}${m.is_host ? '（房主）' : ''}</b>：`;
+    const span = document.createElement("span"); span.textContent = m.text;
+    div.appendChild(span); cb.appendChild(div); cb.scrollTop = cb.scrollHeight;
+  });
 
   socket.on("lobby_list", d => {
     const box = document.getElementById("room-list");
@@ -333,9 +372,17 @@
   });
 
   socket.on("room_state", st => {
+    currentPhase = st.phase;
     const phaseMap = { lobby: "待機中", equip: "禮裝擇定", day: "白晝", night: "黑夜", combat: "遭遇戰", ended: "終局" };
     document.getElementById("phase-badge").textContent = phaseMap[st.phase] || st.phase;
     document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
+    const dBtn = document.getElementById("disband-btn");
+    if (dBtn) dBtn.classList.toggle("hidden", st.host_pid !== myPid);
+    const cb = document.getElementById("chat-box");
+    if (cb && st.chats) {
+      cb.innerHTML = st.chats.map(m => `<div class="log-line"><b style="color:${m.is_host ? 'var(--gold-bright)' : 'var(--gold)'}">${m.name}${m.is_host ? '（房主）' : ''}</b>：${m.text.replace(/</g, "&lt;")}</div>`).join("");
+      cb.scrollTop = cb.scrollHeight;
+    }
     const show = (id, cond) => document.getElementById(id).classList.toggle("hidden", !cond);
     show("waiting-panel", st.phase === "lobby"); show("equip-panel", st.phase === "equip" && st.me && !st.me.mystic_code);
     show("me-panel", !!st.me); show("day-panel", st.phase === "day" && st.me && st.me.alive);
@@ -360,7 +407,7 @@
         const inChurch = m.location === "冬木教會" && st.church_safe;
         document.getElementById("night-btns").innerHTML = inChurch
           ? `<button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_chat')">與神父言談</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_quit')">棄權退場</button>`
-          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button>${m.fortified ? `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">拆除陣地</button>` : ""}`;
+          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button>${m.fortified ? `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">拆除陣地</button>` : ""}`;
       }
     }
     if (st.duel) {
