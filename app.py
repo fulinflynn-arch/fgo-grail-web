@@ -123,7 +123,7 @@ def load_fgo_pool():
             if len(pool) >= 20:
                 FGO_POOL = pool; return FGO_POOL
         except Exception as e:
-            print(f"[FGO API] 載入失敗：{e}")
+            print(f"[FGO API] 載入失敗：{e}", flush=True)
         FGO_POOL = FALLBACK_POOL.copy()
         return FGO_POOL
 
@@ -178,13 +178,12 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
                 fb = json.dumps(funcs, ensure_ascii=False).lower()
                 result["np_type"] = "debuff" if (any(k in fb for k in ("enemy", "drain", "sub", "npseal", "skillseal", "stun", "charm", "debuff")) and "support" not in rt.lower()) else "support"
     except Exception as e:
-        print(f"[FGO API] 詳情失敗 id={servant_id}: {e}")
+        print(f"[FGO API] 詳情失敗 id={servant_id}: {e}", flush=True)
     return result
 
 def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
     if not ai_client:
-        print("[Gemini API Error] GEMINI_API_KEY 未設定或 ai_client 初始化失敗")
-        return fallback
+        return fallback + "\n\n（除錯：GEMINI_API_KEY 未設定或初始化失敗）"
     try:
         res = ai_client.models.generate_content(
             model=MODEL_NAME,
@@ -193,9 +192,10 @@ def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
         )
         if res.text:
             return res.text.replace("**", "").strip()[:1500]
+        return fallback + "\n\n（除錯：Gemini 回傳空白內容）"
     except Exception as e:
-        print(f"[Gemini API Error] {e}")
-    return fallback
+        print(f"[Gemini API Error] {e}", flush=True)
+        return fallback + f"\n\n（除錯：{e}）"
 
 def normalize_text(t: str) -> str:
     for ch in (" ", "　", "・", "·", "-", "—", "（", "）", "(", ")", "《", "》", "「", "」"): t = t.replace(ch, "")
