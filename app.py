@@ -15,7 +15,7 @@ app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "merlin-avalon-holy-grai
 socketio = SocketIO(app, cors_allowed_origins="*", async_mode="eventlet", ping_timeout=60, ping_interval=25)
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
-MODEL_NAME = "gemini-2.5-flash"
+MODEL_NAME = "gemini-3.5-flash-lite"
 ai_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，也是這場《聖杯戰爭》的監督者。
@@ -183,7 +183,7 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
 
 def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
     if not ai_client:
-        return fallback + "\n\n（除錯：GEMINI_API_KEY 未設定或初始化失敗）"
+        return fallback
     try:
         res = ai_client.models.generate_content(
             model=MODEL_NAME,
@@ -192,10 +192,9 @@ def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
         )
         if res.text:
             return res.text.replace("**", "").strip()[:1500]
-        return fallback + "\n\n（除錯：Gemini 回傳空白內容）"
     except Exception as e:
         print(f"[Gemini API Error] {e}", flush=True)
-        return fallback + f"\n\n（除錯：{e}）"
+    return fallback
 
 def normalize_text(t: str) -> str:
     for ch in (" ", "　", "・", "·", "-", "—", "（", "）", "(", ")", "《", "》", "「", "」"): t = t.replace(ch, "")
