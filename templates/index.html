@@ -235,11 +235,16 @@
         <input id="join-code" type="text" placeholder="4 碼房號" maxlength="4" style="width:120px; text-transform:uppercase; text-align:center;" />
         <button class="btn-gold" onclick="joinRoom()">應召入局</button>
         <button class="btn-dark" onclick="toggleShop()">聖遺物工房</button>
+        <button class="btn-dark" onclick="toggleMasters()">御主圖鑑</button>
       </div>
     </div>
     <div id="shop-card" class="panel hidden">
       <h2>II. 達文西工房・聖遺物清單（{{ relic_price }} 稜鏡）</h2>
       <div id="shop-list" class="grid-2"></div>
+    </div>
+    <div id="master-dex-card" class="panel hidden">
+      <h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2>
+      <div id="master-dex-list" class="grid-2"></div>
     </div>
     <div class="panel">
       <h2>III. 觀測中的聖杯戰爭</h2>
@@ -349,6 +354,7 @@
 <script>
   const RELIC_POOL = {{ relic_pool | tojson }};
   const RELIC_PRICE = {{ relic_price }};
+  const MASTER_POOL = {{ master_pool | tojson }};
   const socket = io({ transports: ["websocket", "polling"], reconnection: true, reconnectionAttempts: 10 });
 
   let myPid = localStorage.getItem("hgw_pid");
@@ -413,6 +419,34 @@
   function showModal(title, body) { document.getElementById("modal-title").textContent = title; document.getElementById("modal-body").textContent = body; document.getElementById("modal-bg").classList.remove("hidden"); }
   function closeModal() { document.getElementById("modal-bg").classList.add("hidden"); }
   function toggleShop() { const el = document.getElementById("shop-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderShop(); }
+  function toggleMasters() {
+    const el = document.getElementById("master-dex-card");
+    el.classList.toggle("hidden");
+    if (!el.classList.contains("hidden")) renderMasterDex();
+  }
+
+  function renderMasterDex() {
+    const wrap = document.getElementById("master-dex-list");
+    if (!wrap) return;
+    wrap.innerHTML = MASTER_POOL.map(m => {
+      const avatar = m.img
+        ? `<img class="master-avatar" src="${m.img}" alt="${m.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${m.name.charAt(0)}</div>'" />`
+        : `<div class="master-badge-avatar">${m.name.charAt(0)}</div>`;
+      return `
+        <div class="item-box">
+          <div class="row" style="align-items:flex-start; margin-bottom:8px;">
+            ${avatar}
+            <div style="flex:1; min-width:0;">
+              <b style="color:var(--gold-bright); font-size:1.02rem;">${m.name}</b>
+              <div class="small">出處：${m.series}</div>
+            </div>
+          </div>
+          <div class="small" style="margin-bottom:6px; white-space:pre-wrap;"><b style="color:var(--gold)">🔹 被動【${m.passive_name}】</b><br/>${m.passive_desc}</div>
+          <div class="small"><b style="color:var(--gold)">🪄 主動【${m.active_name}】</b>（CD ${m.cd}）<br/>${m.active_desc}</div>
+        </div>
+      `;
+    }).join("");
+  }
 
   function renderShop() {
     const wrap = document.getElementById("shop-list"); wrap.innerHTML = "";
@@ -528,12 +562,17 @@
       const m = st.me, stars = "★".repeat(m.rarity);
       const artHtml = m.art_url ? `<img class="servant-art" src="${m.art_url}" alt="${m.true_name}" />` : "";
       const masterImgHtml = m.master.img ? `<img class="master-avatar" src="${m.master.img}" alt="${m.master.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${m.master.name.charAt(0)}</div>'" />` : `<div class="master-badge-avatar">${m.master.name.charAt(0)}</div>`;
-      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${artHtml}<div style="flex:1; min-width:0;"><div class="row" style="margin-bottom:8px;">${masterImgHtml}<div><b style="color:var(--gold-bright); font-size:1.05rem;">${stars} ${m.servant_class}・${m.true_name}</b><br/><span class="tag">御主：${m.master.name}</span> ${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""} <span class="tag tag-crimson">令咒：${m.seals}</span></div></div><div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕｜消費 MP ${m.np_cost}｜ATK ${m.atk_max}（×${m.atk_mult}）</div><div class="small" style="margin-top:4px;">保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div><div class="small">特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div></div></div><div class="stats-grid"><div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div><div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div><div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div><div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div><div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div><div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div></div><div class="grid-2" style="margin-top:8px;"><div><div class="small">HP ${m.hp} / ${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp} / ${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div><div class="small" style="margin-top:8px;">目前據點：<b style="color:var(--gold)">${m.location || "尚未部署"}</b> ${m.fortified ? "〔已加固〕" : ""}｜爆擊率 ${m.luck_crit}%｜撤退率 ${m.escape_rate}%</div>`;
+      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${artHtml}<div style="flex:1; min-width:0;"><div class="row" style="margin-bottom:8px;">${masterImgHtml}<div><b style="color:var(--gold-bright); font-size:1.05rem;">${stars} ${m.servant_class}・${m.true_name}</b><br/><span class="tag">御主：${m.master.name}</span> ${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""} <span class="tag tag-crimson">令咒：${m.seals}</span></div></div><div class="small">寶具：《${m.np_name}》〔${m.np_target_type}〕｜消費 MP ${m.np_cost}｜ATK ${m.atk_max}（×${m.atk_mult}）</div><div class="item-box" style="margin:6px 0 8px; padding:7px 10px; border-color:rgba(200,169,110,0.38);"><b style="color:var(--gold-bright);">⚜️ 職階能力（${m.servant_class}）</b>：<span class="small" style="color:var(--text);">${m.passive_name}</span></div><div class="small">保有技能：${m.skill_names.length ? m.skill_names.join("、") : "（無）"}</div><div class="small">特殊技能：${m.special_skills.length ? m.special_skills.join("、") : "無"}</div></div></div><div class="stats-grid"><div class="stat-box"><div class="lbl">筋力</div><div class="val">${m.str_rank}</div></div><div class="stat-box"><div class="lbl">耐久</div><div class="val">${m.end_rank}</div></div><div class="stat-box"><div class="lbl">敏捷</div><div class="val">${m.agi_rank}</div></div><div class="stat-box"><div class="lbl">魔力</div><div class="val">${m.mana_rank}</div></div><div class="stat-box"><div class="lbl">幸運</div><div class="val">${m.luck}</div></div><div class="stat-box"><div class="lbl">寶具</div><div class="val">${m.np_rank}</div></div></div><div class="grid-2" style="margin-top:8px;"><div><div class="small">HP ${m.hp} / ${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp} / ${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div><div class="small" style="margin-top:8px;">目前據點：<b style="color:var(--gold)">${m.location || "尚未部署"}</b> ${m.fortified ? "〔已加固〕" : ""}｜爆擊率 ${m.luck_crit}%｜撤退率 ${m.escape_rate}%</div>`;
       document.getElementById("me-master-info").innerHTML = `<div class="portrait-wrap">${masterImgHtml}<div style="flex:1; min-width:0;"><b style="color:var(--gold-bright); font-size:1.15rem;">${m.master.name}</b><div class="small" style="margin:4px 0 8px;">出處：${m.master.series}</div><div class="row" style="margin-bottom:10px;"><span class="tag tag-crimson">剩餘令咒：${m.seals} 劃</span><span class="tag">魔力上限：${m.max_mp} MP</span>${m.mystic_code ? `<span class="tag">禮裝：${m.mystic_code.name}</span>` : ""}</div><div class="item-box"><div><b style="color:var(--gold-bright)">🔹 被動【${m.master.passive_name}】</b></div><div class="small" style="margin-top:4px; white-space:pre-wrap;">${m.master.passive_desc}</div></div><div class="item-box"><div><b style="color:var(--gold-bright)">🪄 主動【${m.master.active_name}】</b>（冷卻 ${m.master.cd} 回合）</div><div class="small" style="margin-top:4px;">${m.master.active_desc}</div><div class="small" style="margin-top:6px; color:${m.master_cd > 0 ? '#e28d96' : '#81c784'};">狀態：${m.master_active ? '本回合已啟動' : (m.master_cd > 0 ? `冷卻中（剩餘 ${m.master_cd} 回合）` : '✨ 就緒可發動')}</div></div></div></div>`;
       switchMeTab(activeMeTab);
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
       if (st.phase === "day") {
-        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${m.fortified ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`).join("");
+        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => {
+          const isCur = m.location === loc;
+          const locked = m.fortified && !isCur;
+          const label = (m.fortified && isCur) ? `${loc}（留守）` : loc;
+          return `<button class="${isCur ? 'btn-gold' : 'btn-dark'}" ${locked ? 'disabled' : ''} onclick="pickLoc('${loc}')">${label}</button>`;
+        }).join("");
         document.getElementById("intel-btn").disabled = m.gathered_intel;
         const mBtn = document.getElementById("master-btn"); if (mBtn) mBtn.disabled = m.master_cd > 0 || m.master_active;
         document.getElementById("id-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
@@ -542,7 +581,7 @@
         const inChurch = m.location === (st.church_name || "冬木教會") && st.church_safe;
         document.getElementById("night-btns").innerHTML = inChurch
           ? `<button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_chat')">與神父言談</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('church_quit')">棄權退場</button>`
-          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button>${m.fortified ? `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">拆除陣地</button>` : ""}`;
+          : `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fight')">迎戰警戒</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('rest')">休整調息</button><button class="btn-dark" ${m.night_action ? 'disabled' : ''} onclick="nightAct('flee')">逢敵撤退</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('scout')">夜間偵察</button><button class="btn-gold" ${m.night_action ? 'disabled' : ''} onclick="nightAct('fortify')">加固陣地</button><button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('sabotage')">破壞陣地</button>${m.fortified ? `<button class="btn-crimson" ${m.night_action ? 'disabled' : ''} onclick="nightAct('dismantle')">拆除陣地</button>` : ""}`;
       }
     }
     if (st.duel) {
