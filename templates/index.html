@@ -154,7 +154,7 @@
         <button class="btn-dark" onclick="openTransferModal()">帳號引繼碼</button>
       </div>
     </div>
-    <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（{{ relic_price }} 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
+    <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（一般 {{ relic_price }} ／ 羈絆 300 ／ 至高 500 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
     <div id="master-dex-card" class="panel hidden"><h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2><div id="master-dex-list" class="grid-2"></div></div>
     <div class="panel"><h2>III. 觀測中的聖杯戰爭</h2><div id="room-list"><p class="small">此刻寂靜無聲。</p></div></div>
   </section>
@@ -430,10 +430,21 @@
   function renderShop() {
     const wrap = document.getElementById("shop-list"); wrap.innerHTML = "";
     RELIC_POOL.forEach(r => {
-      const owned = ownedRelics.includes(r.id), div = document.createElement("div"); div.className = "item-box";
-      div.innerHTML = `<b style="color:var(--gold-bright)">${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
-      const btn = document.createElement("button"); btn.textContent = owned ? "已持有" : `購入（${RELIC_PRICE} 稜鏡）`; btn.disabled = owned; btn.className = owned ? "btn-dark" : "btn-gold";
-      btn.onclick = () => { if (prisms < RELIC_PRICE) return showModal("魔力稜鏡不足", `需要 ${RELIC_PRICE} 稜鏡。`); prisms -= RELIC_PRICE; ownedRelics.push(r.id); saveLocal(); renderShop(); renderRelicSelect(); };
+      const price = r.price || RELIC_PRICE;
+      const owned = ownedRelics.includes(r.id);
+      const div = document.createElement("div");
+      div.className = "item-box";
+      if (price >= 500) div.style.borderColor = "#ffd700";
+      div.innerHTML = `<b style="color:${price >= 500 ? '#ffe98a' : 'var(--gold-bright)'}">${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
+      const btn = document.createElement("button");
+      btn.textContent = owned ? "已持有" : `購入（${price} 稜鏡）`;
+      btn.disabled = owned;
+      btn.className = owned ? "btn-dark" : "btn-gold";
+      btn.onclick = () => {
+        if (prisms < price) return showModal("魔力稜鏡不足", `需要 ${price} 稜鏡，目前持有 ${prisms}。`);
+        prisms -= price; ownedRelics.push(r.id); saveLocal(); renderShop(); renderRelicSelect();
+        showModal("契約聖遺物入手", `已購入：${r.name}\n可於上方下拉選單選擇攜帶！`);
+      };
       div.appendChild(btn); wrap.appendChild(div);
     });
   }
