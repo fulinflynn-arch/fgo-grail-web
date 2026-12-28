@@ -134,7 +134,50 @@ RELIC_POOL = [
     {"id": "dantes_spoon", "name": "伊夫堡的鏽蝕湯匙", "desc": "提高召喚「巖窟王／伯爵」相關從者的機率", "keywords": ["巖窟王", "愛德蒙", "伯爵"]},
     {"id": "tamamo_vitch_card", "name": "阿瓦隆的妖精契約書", "desc": "提高召喚「摩根／妖精騎士」相關從者的機率", "keywords": ["摩根", "巴格斯特", "梅柳齊娜", "巴班・希"]},
     {"id": "arjuna_bowstring", "name": "炎神的弓弦", "desc": "提高召喚「阿周那／印度神話」相關從者的機率", "keywords": ["阿周那", "迦爾納", "羅摩", "迦摩"]},
+    # === 至高特殊聖遺物（500 稜鏡） ===
+    {
+        "id": "uruk_star_disc",
+        "name": "天之鎖的斷環・王之契",
+        "price": 500,
+        "desc": "【至高聖遺物】大幅提高召喚「吉爾伽美什／恩奇都」系從者機率（65%），並提高御主選中「吉爾伽美什〔賢王〕」機率（60%）。",
+        "keywords": ["吉爾伽美什", "恩奇都"],
+        "master_id": "gil_master",
+        "servant_rate": 0.65,
+        "master_rate": 0.60,
+    },
 ]
+
+# === 羈絆聖遺物（每件 300 稜鏡：同時提高對應「御主 + 從者」召喚機率） ===
+BOND_RELICS = [
+    {"id": "bond_tokiomi_gil",   "name": "【羈絆聖遺物】臣屬的黃金酒杯",   "price": 300, "master_id": "tokiomi",    "keywords": ["吉爾伽美什"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「遠坂時臣 × 吉爾伽美什」組合出現機率（55%）。"},
+    {"id": "bond_shirou_artoria","name": "【羈絆聖遺物】阿瓦隆的鞘",       "price": 300, "master_id": "shirou",     "keywords": ["阿爾托莉雅", "阿爾托利亞"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「衛宮士郎 × 阿爾托莉雅」組合出現機率（55%）。"},
+    {"id": "bond_kariya_lancelot","name": "【羈絆聖遺物】狂亂的黑鐵鎧片",  "price": 300, "master_id": "kariya",     "keywords": ["蘭斯洛特"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「間桐雁夜 × 蘭斯洛特」組合出現機率（55%）。"},
+    {"id": "bond_kirei_gil",     "name": "【羈絆聖遺物】愉悅的紅葡萄酒",   "price": 300, "master_id": "kirei",      "keywords": ["吉爾伽美什"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「言峰綺禮 × 吉爾伽美什」組合出現機率（55%）。"},
+    {"id": "bond_bazett_cu",     "name": "【羈絆聖遺物】凱爾特的盧恩石",   "price": 300, "master_id": "bazett",     "keywords": ["庫・丘林", "庫夫林"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「巴澤特 × 庫・丘林」組合出現機率（55%）。"},
+    {"id": "bond_rin_emiya",     "name": "【羈絆聖遺物】宿命的紅寶石墜",   "price": 300, "master_id": "rin",        "keywords": ["衛宮"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「遠坂凜 × 衛宮」組合出現機率（55%）。"},
+    {"id": "bond_kiri_artoria",  "name": "【羈絆聖遺物】背道的灰燼誓約",   "price": 300, "master_id": "kiritsugu",  "keywords": ["阿爾托莉雅", "阿爾托利亞"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「衛宮切嗣 × 阿爾托莉雅」組合出現機率（55%）。"},
+    {"id": "bond_kiri_emiya",    "name": "【羈絆聖遺物】褪色的正義子彈",   "price": 300, "master_id": "kiritsugu",  "keywords": ["衛宮"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「衛宮切嗣 × 衛宮」組合出現機率（55%）。"},
+    {"id": "bond_illya_herc",    "name": "【羈絆聖遺物】冰原的銀絲吊飾",   "price": 300, "master_id": "illya",      "keywords": ["赫拉克勒斯"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「伊莉雅絲菲爾 × 赫拉克勒斯」組合出現機率（55%）。"},
+    {"id": "bond_kayneth_diarm", "name": "【羈絆聖遺物】雙槍的誓言徽章",   "price": 300, "master_id": "kayneth",    "keywords": ["迪爾姆德"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「肯尼斯 × 迪爾姆德」組合出現機率（55%）。"},
+    {"id": "bond_sakura_medusa", "name": "【羈絆聖遺物】紫花的絲帶",       "price": 300, "master_id": "sakura",     "keywords": ["美杜莎"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「間桐櫻 × 美杜莎」組合出現機率（55%）。"},
+    {"id": "bond_sakura_mato",   "name": "【羈絆聖遺物】黑聖杯的碎鏡",     "price": 300, "master_id": "sakura",     "keywords": ["間桐"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「間桐櫻 × 間桐」系從者出現機率（55%）。"},
+    {"id": "bond_sisigou_mod",   "name": "【羈絆聖遺物】叛逆的香菸盒",     "price": 300, "master_id": "sisigou",    "keywords": ["莫德雷德"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「獅子劫界離 × 莫德雷德」組合出現機率（55%）。"},
+    {"id": "bond_darnic_vlad",   "name": "【羈絆聖遺物】千界樹的黑冠",     "price": 300, "master_id": "darnic",     "keywords": ["弗拉德"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「達尼克 × 弗拉德」組合出現機率（55%）。"},
+    {"id": "bond_amakusa_semi",  "name": "【羈絆聖遺物】空中庭園的鴿羽",   "price": 300, "master_id": "amakusa",    "keywords": ["塞米拉米斯"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「天草四郎時貞 × 塞米拉米斯」組合出現機率（55%）。"},
+    {"id": "bond_ritsuka_mash",  "name": "【羈絆聖遺物】圓桌的十字盾徽",   "price": 300, "master_id": "ritsuka",    "keywords": ["瑪修"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「藤丸立香 × 瑪修」組合出現機率（55%）。"},
+    {"id": "bond_ritsuka_merlin","name": "【羈絆聖遺物】阿瓦隆的惡作劇花", "price": 300, "master_id": "ritsuka",    "keywords": ["梅林"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「藤丸立香 × 梅林」組合出現機率（55%）。"},
+    {"id": "bond_wodime_caenis", "name": "【羈絆聖遺物】天體的海神三叉戟", "price": 300, "master_id": "wodime",     "keywords": ["凱尼斯"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「基什塔利亞 × 凱尼斯」組合出現機率（55%）。"},
+    {"id": "bond_hakuno_nero",   "name": "【羈絆聖遺物】黃金劇場的薔薇",   "price": 300, "master_id": "hakuno",     "keywords": ["尼祿"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「岸波白野 × 尼祿」組合出現機率（55%）。"},
+    {"id": "bond_hakuno_tamamo", "name": "【羈絆聖遺物】良妻的稻荷鈴",     "price": 300, "master_id": "hakuno",     "keywords": ["玉藻前"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「岸波白野 × 玉藻前」組合出現機率（55%）。"},
+    {"id": "bond_flat_jack",     "name": "【羈絆聖遺物】規則外的霧刃",     "price": 300, "master_id": "flat",       "keywords": ["開膛手傑克"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「弗拉特 × 開膛手傑克」組合出現機率（55%）。"},
+    {"id": "bond_flat_zhuge",    "name": "【羈絆聖遺物】師生的胃藥罐",     "price": 300, "master_id": "flat",       "keywords": ["諸葛孔明"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「弗拉特 × 諸葛孔明」組合出現機率（55%）。"},
+    {"id": "bond_waver_iskandar","name": "【羈絆聖遺物】征服王的戰袍角",   "price": 300, "master_id": "elmelloi2",  "keywords": ["伊斯坎達爾", "亞歷山大"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「艾梅洛閣下II × 伊斯坎達爾」組合出現機率（55%）。"},
+    {"id": "bond_waver_gray",    "name": "【羈絆聖遺物】倫敦的守墓兜帽",   "price": 300, "master_id": "elmelloi2",  "keywords": ["格蕾"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「艾梅洛閣下II × 格蕾」組合出現機率（55%）。"},
+    {"id": "bond_gil_enkidu",    "name": "【羈絆聖遺物】烏魯克的泥板",     "price": 300, "master_id": "gil_master", "keywords": ["恩奇都"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「吉爾伽美什〔賢王〕 × 恩奇都」組合出現機率（55%）。"},
+    {"id": "bond_gil_gil",       "name": "【羈絆聖遺物】王的鏡像碎片",     "price": 300, "master_id": "gil_master", "keywords": ["吉爾伽美什"], "servant_rate": 0.55, "master_rate": 0.55, "desc": "提高「吉爾伽美什〔賢王〕 × 吉爾伽美什」組合出現機率（55%）。"},
+]
+
+RELIC_POOL.extend(BOND_RELICS)
 
 def _all_relic_ids() -> list[str]:
     return [r["id"] for r in RELIC_POOL]
@@ -172,9 +215,10 @@ MASTER_POOL = [
     {"id": "hakuno", "name": "岸波白野", "series": "Fate/EXTRA", "img": "/static/masters/hakuno.png", "passive_name": "月之解析", "passive_desc": "遭遇戰後自動解析對手 MP 與千里眼/陣地作成。", "active_name": "禮裝切換・緊急迴避", "active_desc": "本回合遭遇戰減傷 50%。", "cd": 3},
     {"id": "flat", "name": "弗拉特・埃斯卡爾朵斯", "series": "Fate/strange Fake", "img": "/static/masters/flat.png", "passive_name": "規則外天才", "passive_desc": "情報時 30% 機率額外看穿職階或星數。", "active_name": "超規外魔術駭入", "active_desc": "追加 +15 傷害並有 50% 使對手御主 CD+1。", "cd": 3},
     {"id": "elmelloi2", "name": "艾梅洛閣下II", "series": "事件簿", "img": "/static/masters/elmelloi2.png", "passive_name": "剝離與解構", "passive_desc": "情報無視隱蔽；真名看破 +10 傷，失敗只扣 10 HP。", "active_name": "真名解析", "active_desc": "解析 1 位隨機存活對手並回復 +15 MP。", "cd": 4},
+    {"id": "gil_master", "name": "吉爾伽美什〔賢王〕", "series": "Fate/Grand Order", "img": "/static/masters/gil_master.png", "passive_name": "烏魯克的財庫", "passive_desc": "最大魔力上限額外 +30 MP；且對局結算時額外獲得 +15 魔力稜鏡。", "active_name": "全知全能之星", "active_desc": "立即回復 +15 MP；本回合遭遇戰強制猜拳克制成功（x1.5，斷片制服為 x1.7），並追加 +15 固定傷害。", "cd": 4},
 ]
 
-# === 御主 × 從者 原作羈絆彩蛋表 ===
+# === 御主 × 從者 原作羈絆彩蛋表（全員補齊） ===
 BOND_PAIRS = [
     ("tokiomi", "吉爾伽美什", "👑【臣屬與王】「時臣，你的忠誠吾收下了。」", 0, 15),
     ("shirou", "阿爾托莉雅", "⚔️【劍與鞘】「試問，你就是我的御主嗎？」", 15, 0),
@@ -182,6 +226,26 @@ BOND_PAIRS = [
     ("kirei", "吉爾伽美什", "🍷【愉悅的共犯】「來吧，去尋找能讓你發笑的戲碼吧。」", 10, 10),
     ("bazett", "庫・丘林", "⚡【凱爾特的緣分】「好久不見了，光之子。」", 15, 0),
     ("rin", "衛宮", "💎【宿命的紅寶石】「別拖後腿喔，Archer！」", 0, 15),
+    ("kiritsugu", "阿爾托莉雅", "🔫【正義的背道】「……為了拯救多數人，必須有所犧牲。」", 0, 15),
+    ("kiritsugu", "衛宮", "🔫【殘影的繼承者】「你的理想，終究還是太天真了。」", 10, 10),
+    ("illya", "赫拉克勒斯", "❄️【無敵的守護神】「上吧，Berserker！把他們通通碾碎！」", 20, 0),
+    ("kayneth", "迪爾姆德", "💧【騎士的忠誠】「主君啊，我將以這雙魔槍捍衛您的榮耀。」", 15, 0),
+    ("sakura", "美杜莎", "💜【紫花的契約】「……我會守護櫻的，無論代價為何。」", 15, 10),
+    ("sakura", "間桐", "🖤【黑聖杯的共鳴】「不要過來……我不想再傷害任何人了。」", 0, 20),
+    ("sisigou", "莫德雷德", "💀【叛逆的共犯】「喂，大叔！這場戰爭我們贏定了！」", 15, 10),
+    ("darnic", "弗拉德", "🦇【黑之陣營的執念】「千界樹的榮光，就由吾等之血來鑄就！」", 20, 0),
+    ("amakusa", "塞米拉米斯", "🕊️【虛榮的空中庭園】「為了你的願望，妾身便暫且借你力量吧。」", 0, 20),
+    ("ritsuka", "瑪修", "🛡️【迦勒底的羈絆】「前輩，這次也請多多指教！」", 15, 10),
+    ("ritsuka", "梅林", "🌸【阿瓦隆的惡作劇】「哎呀，御主，需要幫忙的話隨時叫我喔！」", 0, 20),
+    ("wodime", "凱尼斯", "🌠【天體與海神】「喂，基什塔利亞！別給本大爺下奇怪的命令！」", 15, 15),
+    ("hakuno", "尼祿", "🌹【月之聖杯的奏者】「唔姆！奏者，見證余的黃金劇場吧！」", 10, 15),
+    ("hakuno", "玉藻前", "🦊【良妻的誓言】「為了御主大人，玉藻會拼命加油的喔♪」", 10, 15),
+    ("flat", "開膛手傑克", "🃏【規則外的拍檔】「欸嘿嘿，這次要一起把誰切開呢？」", 10, 15),
+    ("flat", "諸葛孔明", "🃏【胃痛的老師】「弗拉特！你又把教室的術式改掉了對吧！」", 0, 20),
+    ("elmelloi2", "伊斯坎達爾", "🍷【臣下與征服王】「哦，這不是小鬼頭嗎！變成熟了嘛！」", 15, 15),
+    ("elmelloi2", "格蕾", "📖【倫敦的師徒】「師父……那個，請不要熬夜太晚了。」", 10, 15),
+    ("gil_master", "恩奇都", "👑【吾友啊】「這次換你聽本王的號令了。」", 20, 20),
+    ("gil_master", "吉爾伽美什", "👑【王的鏡像】「雜修？不，是過去那個不成熟的本王啊。」", 0, 15),
 ]
 
 STANDARD_CLASSES = {
@@ -473,7 +537,7 @@ class PlayerState:
         self.guts_available, self.next_dmg_halved = (self.servant_class == "Lancer"), False
         self.max_hp = 200 + self.end_hp_bonus + (15 if self.has_natural_body else 0) + (15 if self.has_dragon else 0) + (15 if self.servant_class == "Berserker" else 0)
         self.hp = self.max_hp
-        self.max_mp = 100 + self.mana_mp_bonus + (20 if self.master["id"] == "rin" else 0) + (10 if self.master["id"] == "illya" else 0) + (15 if self.special_saint_graph == "grand" else 0)
+        self.max_mp = 100 + self.mana_mp_bonus + (20 if self.master["id"] == "rin" else 0) + (10 if self.master["id"] == "illya" else 0) + (30 if self.master["id"] == "gil_master" else 0) + (15 if self.special_saint_graph == "grand" else 0)
         self.mp = self.max_mp
         self.command_seals = 3
         self.alive, self.location, self.fortified, self.revealed = True, None, False, False
@@ -600,7 +664,7 @@ def check_win(code: str) -> bool:
             r["phase"] = "ended"
             win_team = "red" if red_alive else ("black" if blk_alive else None)
             label = "紅方陣營" if win_team == "red" else ("黑方陣營" if win_team == "black" else "同歸於盡")
-            rewards = {pid: {"rank": 1 if st.team == win_team else 2, "gain": (50 if st.team == win_team else 15) + (10 if st.has_golden_rule else 0) + st.bounty_prisms, "name": st.name, "won": st.team == win_team, "reveals": st.reveals_done, "dmg": st.dmg_dealt} for pid, st in r["states"].items()}
+            rewards = {pid: {"rank": 1 if st.team == win_team else 2, "gain": (50 if st.team == win_team else 15) + (10 if st.has_golden_rule else 0) + (15 if st.master["id"] == "gil_master" else 0) + st.bounty_prisms, "name": st.name, "won": st.team == win_team, "reveals": st.reveals_done, "dmg": st.dmg_dealt} for pid, st in r["states"].items()}
             winner_text = f"🏆 聖杯大戰（7v7）落幕！最終勝者：【{label}】！" if win_team else "⚔️ 紅黑雙方同歸於盡，聖杯消散！"
             add_log(code, winner_text, "win"); room_broadcast(code, "game_over", {"rewards": rewards, "winner_text": winner_text, "report": _build_battle_report(r)}); sync_room(code); emit_lobby_list()
             return True
@@ -611,7 +675,7 @@ def check_win(code: str) -> bool:
         for pid in r["states"]:
             if pid not in ranked: ranked.append(pid)
         pt = {1: 50, 2: 30, 3: 20}
-        rewards = {pid: {"rank": idx, "gain": pt.get(idx, 10) + (10 if r["states"][pid].has_golden_rule else 0) + r["states"][pid].bounty_prisms, "name": r["states"][pid].name, "won": (idx == 1), "reveals": r["states"][pid].reveals_done, "dmg": r["states"][pid].dmg_dealt} for idx, pid in enumerate(ranked, start=1)}
+        rewards = {pid: {"rank": idx, "gain": pt.get(idx, 10) + (10 if r["states"][pid].has_golden_rule else 0) + (15 if r["states"][pid].master["id"] == "gil_master" else 0) + r["states"][pid].bounty_prisms, "name": r["states"][pid].name, "won": (idx == 1), "reveals": r["states"][pid].reveals_done, "dmg": r["states"][pid].dmg_dealt} for idx, pid in enumerate(ranked, start=1)}
         winner_text = f"🏆 聖杯戰爭落幕！最終勝者：{alive[0].name}（{alive[0].master['name']} × {alive[0].servant_class}・{alive[0].true_name}）" if alive else "⚔️ 最後的從者同歸於盡，聖杯消散！"
         add_log(code, winner_text, "win"); room_broadcast(code, "game_over", {"rewards": rewards, "winner_text": winner_text, "report": _build_battle_report(r)}); sync_room(code); emit_lobby_list()
         return True
@@ -839,7 +903,8 @@ def resolve_group_duel(code: str, d: dict):
         else:
             da = calc_raw_dmg(a, ma)
             if ma not in ("np", "flee") and mb not in ("np", "flee"):
-                if RPS_BEATS.get(ma) == mb and not b.has_clairvoyance:
+                gil_force = (a.master["id"] == "gil_master" and a.master_active)
+                if gil_force or (RPS_BEATS.get(ma) == mb and not b.has_clairvoyance):
                     da = int(da * (1.7 if a.has_mc("plugsuit") else 1.5))
                     if a.has_swift and ma == "ambush": da = int(da * 1.10)
                 elif RPS_BEATS.get(mb) == ma and not a.has_clairvoyance and not (a.master["id"] == "tokiomi" and a.master_active) and not (a.master["id"] == "amakusa" and a.master_active):
@@ -861,6 +926,7 @@ def resolve_group_duel(code: str, d: dict):
                 elif a.master["id"] == "wodime": master_flat = 30
                 elif a.master["id"] == "sisigou": master_flat = 20; b.fortified = False
                 elif a.master["id"] == "flat": master_flat = 15
+                elif a.master["id"] == "gil_master": master_flat = 15
             if master_flat > 0:
                 if b.fifth_true_block_available:
                     b.fifth_true_block_available = False; master_flat = 0
@@ -996,7 +1062,6 @@ def on_load_transfer(data):
     pw = (data.get("password") or "").strip()
     if not code or not pw: return emit("transfer_result", {"ok": False, "msg": "請輸入完整的引繼碼與密碼！"})
 
-    # 製作者專屬帳號：每次登入自動補滿全聖遺物（包含未來新增的）
     if code == CREATOR_CODE and pw == CREATOR_PW:
         old = _db_get_account(CREATOR_CODE) or {}
         d = old.get("data", {})
@@ -1080,16 +1145,33 @@ def on_start_game(data):
     if not r or r["started"] or len(r["members"]) < 2: return emit("error_msg", {"msg": "至少需要 2 位御主才能開戰！"})
     pool = load_fgo_pool(); buckets = {}
     for s in pool: buckets.setdefault(s["class"], []).append(s)
-    used_classes, masters = set(), random.sample(MASTER_POOL, len(r["members"]))
+
+    relic_by_id = {rel["id"]: rel for rel in RELIC_POOL}
+    used_classes, used_master_ids = set(), set()
     r["started"], r["phase"] = True, "equip"
-    relic_map = {rel["id"]: rel["keywords"] for rel in RELIC_POOL}
     picks = []
-    for m, master_data in zip(r["members"], masters):
+
+    for m in r["members"]:
+        rel = relic_by_id.get(m.get("relic") or "")
+
+        # 1) 御主分配（若聖遺物有指定 master_id，則按 master_rate 判定）
+        avail_masters = [md for md in MASTER_POOL if md["id"] not in used_master_ids] or list(MASTER_POOL)
+        target_mid = rel.get("master_id") if rel else None
+        master_data = None
+        if target_mid and random.random() < rel.get("master_rate", 0.55):
+            master_data = next((md for md in avail_masters if md["id"] == target_mid), None)
+        if not master_data:
+            master_data = random.choice(avail_masters)
+        used_master_ids.add(master_data["id"])
+
+        # 2) 從者分配（支援聖遺物自訂 servant_rate，預設 0.45）
         avail_c = [c for c in buckets if c not in used_classes] or list(buckets.keys())
-        kws = relic_map.get(m.get("relic") or "", [])
+        kws = rel.get("keywords", []) if rel else []
+        s_rate = rel.get("servant_rate", 0.45) if rel else 0.45
         matched = [s for c in avail_c for s in buckets[c] if any(kw in s["name"] for kw in kws)] if kws else []
-        chosen = random.choice(matched).copy() if (matched and random.random() < 0.45) else random.choice(buckets[random.choice(avail_c)]).copy()
-        used_classes.add(chosen["class"]); picks.append((m, master_data, chosen))
+        chosen = random.choice(matched).copy() if (matched and random.random() < s_rate) else random.choice(buckets[random.choice(avail_c)]).copy()
+        used_classes.add(chosen["class"])
+        picks.append((m, master_data, chosen))
 
     def _enrich(item):
         m, master_data, chosen = item
@@ -1260,6 +1342,9 @@ def on_cast_master(data):
         st.mp -= 10; extra = "\n→ 已消耗 10 MP，減傷 25% 並封印對手寶具 1 回合！"
     elif m["id"] == "kariya": st.hp, st.mp = max(1, st.hp - 12), min(st.max_mp, st.mp + 25); extra = "\n→ 自損 12 HP，獲 +25 MP"
     elif m["id"] == "ritsuka": st.mp = min(st.max_mp, st.mp + 15); extra = "\n→ 攻擊 +25% 並回 +15 MP"
+    elif m["id"] == "gil_master":
+        st.mp = min(st.max_mp, st.mp + 15)
+        extra = "\n→ 已回復 +15 MP，本回合獲得「全知先讀」（強制猜拳克制成功＋追加 15 固定傷）！"
     elif m["id"] == "elmelloi2":
         st.mp = min(st.max_mp, st.mp + 15); others = [s for s in r["states"].values() if s.alive and s.pid != pid and (st.team is None or s.team != st.team)]
         if others: t = random.choice(others); extra = f"\n→ +15 MP\n🔎 解析：{t.name}（{t.rarity}★ {t.servant_class}）"
