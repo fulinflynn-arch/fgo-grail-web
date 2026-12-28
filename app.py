@@ -145,11 +145,13 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         result["art_url"] = graphs.get("2") or graphs.get("1") or next(iter(graphs.values()), "")
         profile = detail.get("profile") or {}
         stats = detail.get("stats") or profile.get("stats") or {}
-        if not stats:
+        nps = detail.get("noblePhantasms") or []
+        if not stats or not nps:
             try:
                 na_req = urllib.request.Request(f"https://api.atlasacademy.io/nice/NA/servant/{servant_id}?lore=true", headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(na_req, timeout=8) as na_resp: na_detail = json.loads(na_resp.read().decode("utf-8"))
-                stats = na_detail.get("stats") or (na_detail.get("profile") or {}).get("stats") or {}
+                if not stats: stats = na_detail.get("stats") or (na_detail.get("profile") or {}).get("stats") or {}
+                if not nps: nps = na_detail.get("noblePhantasms") or []
             except Exception: pass
         if stats:
             sl = {str(k).lower(): v for k, v in stats.items()}
@@ -166,10 +168,10 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         for kw, field in [("千里眼", "has_clairvoyance"), ("皇帝特權", "has_imperial_privilege"), ("心眼", "has_mind_eye"), ("直感", "has_instinct"), ("勇猛", "has_bravery"), ("天性的肉體", "has_natural_body"), ("黃金律", "has_golden_rule"), ("星之開拓者", "has_pioneer"), ("無辜的怪物", "has_innocent_monster"), ("情報抹消", "has_info_erasure")]:
             if kw in blob: result[field] = True
         if "高速神言" in blob or "高速詠唱" in blob: result["has_high_speed_incantation"] = True
-        nps = detail.get("noblePhantasms") or []
         if nps:
             np0 = nps[0]
-            if np0.get("name"): result["np"] = np0["name"].strip()
+            np_n = (np0.get("name") or "").strip()
+            if np_n: result["np"] = np_n
             rt = str(np0.get("type", "")).strip()
             if rt: result["np_target_type"] = rt
             funcs = np0.get("functions") or []
@@ -182,16 +184,10 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
     return result
 
 def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
-    if not ai_client:
-        return fallback
+    if not ai_client: return fallback
     try:
-        res = ai_client.models.generate_content(
-            model=MODEL_NAME,
-            contents=prompt,
-            config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.85),
-        )
-        if res.text:
-            return res.text.replace("**", "").strip()[:1500]
+        res = ai_client.models.generate_content(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.85))
+        if res.text: return res.text.replace("**", "").strip()[:1500]
     except Exception as e:
         print(f"[Gemini API Error] {e}", flush=True)
     return fallback
@@ -204,7 +200,8 @@ class PlayerState:
     def __init__(self, pid: str, name: str, sid: str | None, is_ai: bool, data: dict, master: dict):
         self.pid, self.name, self.sid, self.is_ai = pid, name, sid, is_ai
         self.servant_class, self.rarity, self.true_name = data["class"], data.get("rarity", 5), data["name"]
-        self.np_name, self.atk_max = data.get("np", "固有寶具"), int(data.get("atk_max", 10000))
+        self.np_name = (data.get("np") or "").strip() or f"{self.servant_class} 固有寶具"
+        self.atk_max = int(data.get("atk_max", 10000))
         self.np_type, self.np_target_type = data.get("np_type", "attack"), data.get("np_target_type", "對人寶具")
         self.face_url, self.art_url = data.get("face_url", ""), data.get("art_url", "")
         self.str_rank, self.end_rank, self.agi_rank = str(data.get("str_rank", "C")).upper(), str(data.get("end_rank", "C")).upper(), str(data.get("agi_rank", "C")).upper()
@@ -280,7 +277,7 @@ def sync_room(code: str):
     players_pub = [st.to_public() for st in r["states"].values()]
     avail_locs = [l for l in LOCATIONS if l not in r["blocked_locations"]]
     church_safe = not (len(avail_locs) == 1 and avail_locs[0] == "冬木教會")
-    state_common = {"code": code, "host_pid": r["host_pid"], "started": r["started"], "phase": r["phase"], "round_num": r["round_num"], "members": [{"pid": m["pid"], "name": m["name"], "is_ai": m["is_ai"]} for m in r["members"]], "players": players_pub, "avail_locs": avail_locs, "blocked_locs": sorted(r["blocked_locations"]), "church_safe": church_safe, "logs": r["logs"][-25:]}
+    state_common = {"code": code, "host_pid": r["host_pid"], "started": r["started"], "phase": r["phase"], "round_num": r["round_num"], "members": [{"pid": m["pid"], "name": m["name"], "is_ai": m["is_ai"]} for m in r["members"]], "players": players_pub, "avail_locs": avail_locs, "blocked_locs": sorted(r["blocked_locations"]), "church_safe": church_safe, "logs": r["logs"][-25:], "chats": r.get("chats", [])[-40:]}
     for m in r["members"]:
         if m["sid"]:
             me = r["states"][m["pid"]].to_private() if m["pid"] in r["states"] else None
@@ -453,7 +450,7 @@ def on_rejoin_room(data):
 @socketio.on("create_room")
 def on_create_room(data):
     name, pid, code = (data.get("name") or "無名御主").strip()[:16], data.get("pid") or request.sid, gen_code()
-    ROOMS[code] = {"code": code, "host_pid": pid, "host_name": name, "members": [{"pid": pid, "name": name, "sid": request.sid, "is_ai": False, "relic": data.get("relic")}], "states": {}, "started": False, "phase": "lobby", "round_num": 1, "blocked_locations": set(), "elim_order": [], "duels": [], "logs": [{"text": f"🌸 {name} 開設了聖杯戰爭房間（房號：{code}）！", "kind": "phase"}]}
+    ROOMS[code] = {"code": code, "host_pid": pid, "host_name": name, "members": [{"pid": pid, "name": name, "sid": request.sid, "is_ai": False, "relic": data.get("relic")}], "states": {}, "started": False, "phase": "lobby", "round_num": 1, "blocked_locations": set(), "elim_order": [], "duels": [], "chats": [], "logs": [{"text": f"🌸 {name} 開設了聖杯戰爭房間（房號：{code}）！", "kind": "phase"}]}
     SID_TO_ROOM[request.sid] = (code, pid); join_room(code)
     emit("joined_room", {"code": code, "pid": pid}); emit_lobby_list(); sync_room(code)
 
@@ -551,8 +548,8 @@ def on_night_action(data):
 def on_gather_intel(data):
     code, pid = data.get("code"), data.get("pid"); r = ROOMS.get(code); st = r["states"].get(pid) if r else None
     if not st or not st.alive or st.gathered_intel: return
-    others = [s for s in r["states"].values() if s.alive and s.pid != pid]
-    if not others: return
+    others = [s for s in r["states"].values() if s.alive and s.pid != pid and not s.revealed]
+    if not others: return emit("error_msg", {"msg": "目前場上所有存活對手的真名皆已被識破，無需再蒐集情報！"})
     st.gathered_intel = True; t = random.choice(others); past_hints = st.intel_history.get(t.pid, [])
     chosen_angle = random.choice(["真實歷史或神話中最著名的戰役、功績或事件", "與該從者關係最深的宿敵、摯友、君主或家人", "該從者最具代表性的外觀特徵、隨身物、動物或屬性", "該從者的致命弱點、死亡方式或死後的傳說", "FGO 裡該從者最具記憶點的梗、性格反差或寶具效果意象"])
     avoid_block = ("\n【禁止重複】以下是先前已給過的線索，這次必須換全新的具體事實：\n" + "\n".join(f"- {h}" for h in past_hints[-4:])) if past_hints else ""
@@ -620,6 +617,46 @@ def on_cast_master(data):
         st.mp = min(st.max_mp, st.mp + 15); others = [s for s in r["states"].values() if s.alive and s.pid != pid]
         if others: t = random.choice(others); extra = f"\n→ 回復 +15 MP\n🔎 解析對象：{t.name}（{t.rarity}★ {t.servant_class}）"
     emit("private_msg", {"title": f"🪄 發動御主魔術【{m['active_name']}】", "body": f"{m['active_desc']}{extra}"}); sync_room(code)
+
+@socketio.on("chat_msg")
+def on_chat_msg(data):
+    code, pid = (data.get("code") or "").strip().upper(), data.get("pid")
+    text = (data.get("text") or "").strip()[:120]
+    r = ROOMS.get(code)
+    if not r or not text: return
+    m = next((x for x in r["members"] if x["pid"] == pid), None)
+    if not m: return
+    msg = {"name": m["name"], "text": text, "is_host": (pid == r["host_pid"])}
+    r.setdefault("chats", []).append(msg)
+    if len(r["chats"]) > 60: r["chats"] = r["chats"][-60:]
+    room_broadcast(code, "chat_msg", msg)
+
+@socketio.on("disband_room")
+def on_disband_room(data):
+    code, pid = (data.get("code") or "").strip().upper(), data.get("pid")
+    r = ROOMS.get(code)
+    if not r: return
+    if pid != r["host_pid"]: return emit("error_msg", {"msg": "只有房主可以解散房間！"})
+    room_broadcast(code, "room_disbanded", {"msg": f"房主 {r['host_name']} 已解散房間（{code}）。"})
+    for m in r["members"]:
+        if m["sid"]: SID_TO_ROOM.pop(m["sid"], None)
+    ROOMS.pop(code, None)
+    emit_lobby_list()
+
+@socketio.on("leave_room_req")
+def on_leave_room_req(data):
+    code, pid = (data.get("code") or "").strip().upper(), data.get("pid")
+    r = ROOMS.get(code)
+    if not r: return
+    if r["phase"] == "lobby":
+        if pid == r["host_pid"]:
+            on_disband_room({"code": code, "pid": pid})
+            return
+        r["members"] = [m for m in r["members"] if m["pid"] != pid]
+        SID_TO_ROOM.pop(request.sid, None)
+        leave_room(code)
+        emit_lobby_list()
+        sync_room(code)
 
 @socketio.on("disconnect")
 def on_disconnect():
