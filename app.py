@@ -10,7 +10,6 @@ from flask_socketio import SocketIO, emit, join_room, leave_room
 from google import genai
 from google.genai import types
 
-# 1. Flask + SocketIO 設定（拉長逾時避免手機閃斷）
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY", "merlin-avalon-holy-grail-2026")
 socketio = SocketIO(
@@ -36,7 +35,6 @@ KOTOMINE_PROMPT = """你現在是冬木聖教會的神父「言峰綺禮（Kotom
 - 冷靜、低沉、充滿哲理與宗教氣息，偶爾說「愉悅吧」。
 - 每次講述從者的歷史／神話宿命時，請寫成**深沉且充滿儀式感的長篇敘事（約 250～400 字）**，描寫教會裡的燭火與懺悔氛圍、這位英靈生前的執念與背叛、以及他／她為何仍會被聖杯召喚於此的宿命。"""
 
-# 2. 常駐資料池
 RELIC_PRICE = 100
 RELIC_POOL = [
     {"id": "avalon", "name": "阿瓦隆的殘片", "desc": "提高召喚「阿爾托莉雅」系從者的機率", "keywords": ["阿爾托莉雅", "亞瑟"]},
@@ -67,7 +65,6 @@ MYSTIC_CODE_POOL = [
     {"id": "new_year", "name": "新年禮服", "desc": "蒐集情報額外 +5 MP，真名看破猜錯反噬 -5 HP。"},
     {"id": "royal_brand", "name": "王室品牌", "desc": "開局最大 MP 上限 +10，遭遇戰基礎傷害 +8。"},
 ]
-
 MASTER_POOL = [
     {"id": "rin", "name": "遠坂凜", "series": "Fate/stay night", "img": "/static/masters/rin.png", "passive_name": "才女的魔術迴路", "passive_desc": "最大魔力上限提升至 120 MP。", "active_name": "寶石爆破", "active_desc": "本回合遭遇戰額外造成 +25 固定傷害。", "cd": 3},
     {"id": "shirou", "name": "衛宮士郎", "series": "Fate/stay night", "img": "/static/masters/shirou.png", "passive_name": "強化", "passive_desc": "遭遇戰普通攻擊基礎傷害 +10%。", "active_name": "熾天覆七重圓環", "active_desc": "下一次遭遇戰受到的傷害降低至 30%。", "cd": 4},
@@ -107,6 +104,7 @@ CLASS_ESCAPE_BASE = {
 LOCATIONS = ["冬木教會", "柳洞寺", "遠坂邸", "深山町", "冬木大橋", "新都商業街"]
 RPS_BEATS = {"strike": "counter", "counter": "ambush", "ambush": "strike"}
 MOVE_LABELS = {"strike": "🔴 強攻", "counter": "🛡️ 反擊", "ambush": "⚡ 突襲", "np": "💥 解放寶具", "flee": "🏃 逃跑"}
+
 FALLBACK_POOL = [
     {"id": None, "class": "Saber", "rarity": 5, "name": "阿爾托莉雅・潘德拉剛", "np": "誓約勝利之劍", "atk_max": 11221, "np_type": "attack", "np_target_type": "對城寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A+", "np_rank": "A++", "skill_names": ["領袖氣質", "魔力放出", "直感"], "has_instinct": True, "face_url": "", "art_url": ""},
     {"id": None, "class": "Archer", "rarity": 5, "name": "吉爾伽美什", "np": "天地乖離開闢之星", "atk_max": 12280, "np_type": "attack", "np_target_type": "對界寶具", "str_rank": "B", "end_rank": "B", "agi_rank": "B", "mana_rank": "A", "luck": "A", "np_rank": "EX", "skill_names": ["領袖氣質", "黃金律", "收藏家"], "has_clairvoyance": True, "has_golden_rule": True, "face_url": "", "art_url": ""},
@@ -117,7 +115,6 @@ FALLBACK_POOL = [
     {"id": None, "class": "Assassin", "rarity": 5, "name": "山之翁", "np": "死告天使", "atk_max": 11848, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "B", "end_rank": "A", "agi_rank": "B", "mana_rank": "E", "luck": "E", "np_rank": "A", "skill_names": ["戰鬥續行", "信仰的加護", "晚鐘"], "has_natural_body": True, "face_url": "", "art_url": ""},
     {"id": None, "class": "Berserker", "rarity": 4, "name": "赫拉克勒斯", "np": "射殺百頭", "atk_max": 10655, "np_type": "attack", "np_target_type": "對人寶具", "str_rank": "A+", "end_rank": "A", "agi_rank": "A", "mana_rank": "A", "luck": "B", "np_rank": "A", "skill_names": ["勇猛", "心眼（偽）", "戰鬥續行"], "has_bravery": True, "has_mind_eye": True, "face_url": "", "art_url": ""},
 ]
-
 FGO_POOL = []
 POOL_LOCK = threading.Lock()
 
@@ -131,8 +128,7 @@ def load_fgo_pool():
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=15) as resp:
                 raw = json.loads(resp.read().decode("utf-8"))
-            pool = []
-            seen = set()
+            pool, seen = [], set()
             for item in raw:
                 if item.get("type") != "normal" or item.get("rarity", 0) not in (4, 5):
                     continue
@@ -158,10 +154,8 @@ def load_fgo_pool():
         return FGO_POOL
 
 def _clean_stat(val, default="C") -> str:
-    if not val:
-        return default
-    if isinstance(val, dict):
-        val = val.get("original") or val.get("name") or next(iter(val.values()), default)
+    if not val: return default
+    if isinstance(val, dict): val = val.get("original") or val.get("name") or next(iter(val.values()), default)
     return str(val).strip().upper() or default
 
 def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
@@ -179,8 +173,7 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
         with urllib.request.urlopen(req, timeout=10) as resp:
             detail = json.loads(resp.read().decode("utf-8"))
-        if detail.get("atkMax"):
-            result["atk_max"] = int(detail["atkMax"])
+        if detail.get("atkMax"): result["atk_max"] = int(detail["atkMax"])
         extra = detail.get("extraAssets") or {}
         faces = (extra.get("faces") or {}).get("ascension") or {}
         graphs = (extra.get("charaGraph") or {}).get("ascension") or {}
@@ -190,50 +183,34 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         stats = detail.get("stats") or profile.get("stats") or {}
         if not stats:
             try:
-                na_url = f"https://api.atlasacademy.io/nice/NA/servant/{servant_id}?lore=true"
-                na_req = urllib.request.Request(na_url, headers={"User-Agent": "Mozilla/5.0"})
+                na_req = urllib.request.Request(f"https://api.atlasacademy.io/nice/NA/servant/{servant_id}?lore=true", headers={"User-Agent": "Mozilla/5.0"})
                 with urllib.request.urlopen(na_req, timeout=8) as na_resp:
                     na_detail = json.loads(na_resp.read().decode("utf-8"))
                 stats = na_detail.get("stats") or (na_detail.get("profile") or {}).get("stats") or {}
-            except Exception:
-                pass
+            except Exception: pass
         if stats:
             sl = {str(k).lower(): v for k, v in stats.items()}
-            result["str_rank"] = _clean_stat(sl.get("strength"))
-            result["end_rank"] = _clean_stat(sl.get("endurance"))
-            result["agi_rank"] = _clean_stat(sl.get("agility"))
-            result["mana_rank"] = _clean_stat(sl.get("magic") or sl.get("mana"))
-            result["luck"] = _clean_stat(sl.get("luck"))
-            result["np_rank"] = _clean_stat(sl.get("np") or sl.get("noblephantasm"))
+            result["str_rank"], result["end_rank"] = _clean_stat(sl.get("strength")), _clean_stat(sl.get("endurance"))
+            result["agi_rank"], result["mana_rank"] = _clean_stat(sl.get("agility")), _clean_stat(sl.get("magic") or sl.get("mana"))
+            result["luck"], result["np_rank"] = _clean_stat(sl.get("luck")), _clean_stat(sl.get("np") or sl.get("noblephantasm"))
         raw_skills = detail.get("skills") or []
         names = []
         for sk in raw_skills:
             n = (sk.get("name") or "").strip()
-            if n and n not in names:
-                names.append(n)
+            if n and n not in names: names.append(n)
         result["skill_names"] = names[:3]
         blob = json.dumps({"skills": raw_skills, "classPassive": detail.get("classPassive", []), "profile": profile}, ensure_ascii=False)
-        for kw, field in [
-            ("千里眼", "has_clairvoyance"), ("皇帝特權", "has_imperial_privilege"),
-            ("心眼", "has_mind_eye"), ("直感", "has_instinct"), ("勇猛", "has_bravery"),
-            ("天性的肉體", "has_natural_body"), ("黃金律", "has_golden_rule"),
-            ("星之開拓者", "has_pioneer"), ("無辜的怪物", "has_innocent_monster"), ("情報抹消", "has_info_erasure"),
-        ]:
-            if kw in blob:
-                result[field] = True
-        if "高速神言" in blob or "高速詠唱" in blob:
-            result["has_high_speed_incantation"] = True
+        for kw, field in [("千里眼", "has_clairvoyance"), ("皇帝特權", "has_imperial_privilege"), ("心眼", "has_mind_eye"), ("直感", "has_instinct"), ("勇猛", "has_bravery"), ("天性的肉體", "has_natural_body"), ("黃金律", "has_golden_rule"), ("星之開拓者", "has_pioneer"), ("無辜的怪物", "has_innocent_monster"), ("情報抹消", "has_info_erasure")]:
+            if kw in blob: result[field] = True
+        if "高速神言" in blob or "高速詠唱" in blob: result["has_high_speed_incantation"] = True
         nps = detail.get("noblePhantasms") or []
         if nps:
             np0 = nps[0]
-            if np0.get("name"):
-                result["np"] = np0["name"].strip()
+            if np0.get("name"): result["np"] = np0["name"].strip()
             rt = str(np0.get("type", "")).strip()
-            if rt:
-                result["np_target_type"] = rt
+            if rt: result["np_target_type"] = rt
             funcs = np0.get("functions") or []
-            if any("damage" in str(f.get("funcType", "")).lower() for f in funcs):
-                result["np_type"] = "attack"
+            if any("damage" in str(f.get("funcType", "")).lower() for f in funcs): result["np_type"] = "attack"
             else:
                 fb = json.dumps(funcs, ensure_ascii=False).lower()
                 result["np_type"] = "debuff" if (any(k in fb for k in ("enemy", "drain", "sub", "npseal", "skillseal", "stun", "charm", "debuff")) and "support" not in rt.lower()) else "support"
@@ -242,22 +219,15 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
     return result
 
 def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
-    if not ai_client:
-        return fallback
+    if not ai_client: return fallback
     try:
-        res = ai_client.models.generate_content(
-            model=MODEL_NAME, contents=prompt,
-            config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.9),
-        )
-        if res.text:
-            return res.text.strip()[:1500]
-    except Exception:
-        pass
+        res = ai_client.models.generate_content(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.9))
+        if res.text: return res.text.strip()[:1500]
+    except Exception: pass
     return fallback
 
 def normalize_text(t: str) -> str:
-    for ch in (" ", "　", "・", "·", "-", "—", "（", "）", "(", ")", "《", "》", "「", "」"):
-        t = t.replace(ch, "")
+    for ch in (" ", "　", "・", "·", "-", "—", "（", "）", "(", ")", "《", "》", "「", "」"): t = t.replace(ch, "")
     return t.lower().strip()
 
 class PlayerState:
@@ -271,18 +241,12 @@ class PlayerState:
         self.mana_rank, self.luck, self.np_rank = str(data.get("mana_rank", "C")).upper(), str(data.get("luck", "C")).upper(), str(data.get("np_rank", "C")).upper()
         self.skill_names = data.get("skill_names") or []
         self.passive_name = CLASS_PASSIVES.get(self.servant_class, "職階特性")
-        self.has_clairvoyance = bool(data.get("has_clairvoyance", False))
-        self.has_territory = (self.servant_class == "Caster")
-        self.has_imperial_privilege = bool(data.get("has_imperial_privilege", False))
-        self.has_mind_eye = bool(data.get("has_mind_eye", False))
-        self.has_instinct = bool(data.get("has_instinct", False))
-        self.has_bravery = bool(data.get("has_bravery", False))
-        self.has_natural_body = bool(data.get("has_natural_body", False))
-        self.has_golden_rule = bool(data.get("has_golden_rule", False))
-        self.has_high_speed_incantation = bool(data.get("has_high_speed_incantation", False))
-        self.has_pioneer = bool(data.get("has_pioneer", False))
-        self.has_innocent_monster = bool(data.get("has_innocent_monster", False))
-        self.has_info_erasure = bool(data.get("has_info_erasure", False))
+        self.has_clairvoyance, self.has_territory = bool(data.get("has_clairvoyance", False)), (self.servant_class == "Caster")
+        self.has_imperial_privilege, self.has_mind_eye = bool(data.get("has_imperial_privilege", False)), bool(data.get("has_mind_eye", False))
+        self.has_instinct, self.has_bravery = bool(data.get("has_instinct", False)), bool(data.get("has_bravery", False))
+        self.has_natural_body, self.has_golden_rule = bool(data.get("has_natural_body", False)), bool(data.get("has_golden_rule", False))
+        self.has_high_speed_incantation, self.has_pioneer = bool(data.get("has_high_speed_incantation", False)), bool(data.get("has_pioneer", False))
+        self.has_innocent_monster, self.has_info_erasure = bool(data.get("has_innocent_monster", False)), bool(data.get("has_info_erasure", False))
         self.pioneer_available = self.has_pioneer
         lk_key = "EX" if "EX" in self.luck else (self.luck[0] if self.luck else "C")
         lt = {"EX": (0.10, 0.15, 0.10, -5), "A": (0.10, 0.15, 0.10, -5), "B": (0.05, 0.08, 0.05, 0), "C": (0.0, 0.0, 0.0, 0), "D": (-0.03, 0.0, 0.0, 3), "E": (-0.05, 0.0, 0.0, 6)}.get(lk_key, (0.0, 0.0, 0.0, 0))
@@ -295,8 +259,7 @@ class PlayerState:
         if self.has_innocent_monster: bm = round(bm + 0.08, 2)
         self.atk_mult = bm
         esc = CLASS_ESCAPE_BASE.get(self.servant_class, 0.30) + (0.15 if self.servant_class == "Rider" else (-0.10 if self.servant_class == "Berserker" else 0.0))
-        self.escape_rate = min(0.70, max(0.10, esc))
-        self.guts_available, self.next_dmg_halved = (self.servant_class == "Lancer"), False
+        self.escape_rate, self.guts_available, self.next_dmg_halved = min(0.70, max(0.10, esc)), (self.servant_class == "Lancer"), False
         self.max_hp = 165 if self.has_natural_body else 150
         self.hp, self.max_mp = self.max_hp, (120 if self.master["id"] == "rin" else 100)
         self.mp, self.command_seals = self.max_mp, (4 if self.master["id"] == "illya" else 3)
@@ -310,44 +273,15 @@ class PlayerState:
     def np_cost(self) -> int: return max(30, (45 if self.master["id"] == "kariya" else 60) - (15 if self.has_high_speed_incantation else 0))
 
     def special_skills(self) -> list[str]:
-        return [lbl for attr, lbl in [
-            ("has_clairvoyance", "千里眼"), ("has_territory", "陣地作成"), ("has_imperial_privilege", "皇帝特權"),
-            ("has_mind_eye", "心眼"), ("has_instinct", "直感"), ("has_bravery", "勇猛"),
-            ("has_natural_body", "天性的肉體"), ("has_golden_rule", "黃金律"), ("has_high_speed_incantation", "高速神言"),
-            ("has_pioneer", "星之開拓者"), ("has_innocent_monster", "無辜的怪物"), ("has_info_erasure", "情報抹消"),
-        ] if getattr(self, attr)]
+        return [lbl for attr, lbl in [("has_clairvoyance", "千里眼"), ("has_territory", "陣地作成"), ("has_imperial_privilege", "皇帝特權"), ("has_mind_eye", "心眼"), ("has_instinct", "直感"), ("has_bravery", "勇猛"), ("has_natural_body", "天性的肉體"), ("has_golden_rule", "黃金律"), ("has_high_speed_incantation", "高速神言"), ("has_pioneer", "星之開拓者"), ("has_innocent_monster", "無辜的怪物"), ("has_info_erasure", "情報抹消")] if getattr(self, attr)]
 
     def to_public(self) -> dict:
-        return {
-            "pid": self.pid, "name": self.name, "is_ai": self.is_ai, "master_name": self.master["name"],
-            "master_img": self.master.get("img", ""), "mc_name": self.mystic_code["name"] if self.mystic_code else None,
-            "hp": self.hp, "max_hp": self.max_hp, "mp": self.mp, "max_mp": self.max_mp,
-            "seals": self.command_seals, "alive": self.alive, "fortified": self.fortified, "revealed": self.revealed,
-            "servant_class": self.servant_class if (self.revealed or not self.alive) else None,
-            "rarity": self.rarity if (self.revealed or not self.alive) else None,
-            "true_name": self.true_name if (self.revealed or not self.alive) else None,
-            "face_url": self.face_url if (self.revealed or not self.alive) else "",
-        }
+        return {"pid": self.pid, "name": self.name, "is_ai": self.is_ai, "master_name": self.master["name"], "master_img": self.master.get("img", ""), "mc_name": self.mystic_code["name"] if self.mystic_code else None, "hp": self.hp, "max_hp": self.max_hp, "mp": self.mp, "max_mp": self.max_mp, "seals": self.command_seals, "alive": self.alive, "fortified": self.fortified, "revealed": self.revealed, "servant_class": self.servant_class if (self.revealed or not self.alive) else None, "rarity": self.rarity if (self.revealed or not self.alive) else None, "true_name": self.true_name if (self.revealed or not self.alive) else None, "face_url": self.face_url if (self.revealed or not self.alive) else ""}
 
     def to_private(self) -> dict:
         d = self.to_public()
-        d.update({
-            "servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name,
-            "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type,
-            "np_cost": self.np_cost(), "atk_max": self.atk_max, "atk_mult": self.atk_mult,
-            "face_url": self.face_url, "art_url": self.art_url,
-            "str_rank": self.str_rank, "end_rank": self.end_rank, "agi_rank": self.agi_rank,
-            "mana_rank": self.mana_rank, "luck": self.luck, "np_rank": self.np_rank,
-            "luck_crit": int(self.luck_crit * 100), "luck_esc": int(self.luck_esc * 100),
-            "escape_rate": int(self.eff_escape_rate() * 100), "luck_debuff_mod": self.luck_debuff_mod,
-            "passive_name": self.passive_name, "skill_names": self.skill_names, "special_skills": self.special_skills(),
-            "master": self.master, "master_cd": self.master_cd, "master_active": self.master_active,
-            "mystic_choices": self.mystic_choices, "mystic_code": self.mystic_code,
-            "location": self.location, "gathered_intel": self.gathered_intel,
-            "night_action": self.night_action, "np_sealed_turns": self.np_sealed_turns,
-        })
+        d.update({"servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name, "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type, "np_cost": self.np_cost(), "atk_max": self.atk_max, "atk_mult": self.atk_mult, "face_url": self.face_url, "art_url": self.art_url, "str_rank": self.str_rank, "end_rank": self.end_rank, "agi_rank": self.agi_rank, "mana_rank": self.mana_rank, "luck": self.luck, "np_rank": self.np_rank, "luck_crit": int(self.luck_crit * 100), "luck_esc": int(self.luck_esc * 100), "escape_rate": int(self.eff_escape_rate() * 100), "luck_debuff_mod": self.luck_debuff_mod, "passive_name": self.passive_name, "skill_names": self.skill_names, "special_skills": self.special_skills(), "master": self.master, "master_cd": self.master_cd, "master_active": self.master_active, "mystic_choices": self.mystic_choices, "mystic_code": self.mystic_code, "location": self.location, "gathered_intel": self.gathered_intel, "night_action": self.night_action, "np_sealed_turns": self.np_sealed_turns})
         return d
-
 ROOMS: dict[str, dict] = {}
 SID_TO_ROOM: dict[str, tuple[str, str]] = {}
 
@@ -390,6 +324,7 @@ def sync_room(code: str):
                     opp = r["states"][d["b"] if d["a"] == m["pid"] else d["a"]]
                     duel_info = {"id": d["id"], "loc": d["loc"], "opp_name": opp.name, "opp_hp": opp.hp, "opp_mp": opp.mp, "picked": m["pid"] in d["choices"]}
             socketio.emit("room_state", {**state_common, "me": me, "duel": duel_info}, to=m["sid"])
+
 def check_win(code: str) -> bool:
     r = ROOMS[code]
     alive = [s for s in r["states"].values() if s.alive]
@@ -411,6 +346,7 @@ def advance_to_night(code: str):
     r = ROOMS[code]; r["phase"] = "night"
     avail = [l for l in LOCATIONS if l not in r["blocked_locations"]] or ["冬木教會"]
     church_safe = not (len(avail) == 1 and avail[0] == "冬木教會")
+    has_human_pending = False
     for st in r["states"].values():
         if not st.alive: continue
         if not st.location or st.location in r["blocked_locations"]:
@@ -423,8 +359,12 @@ def advance_to_night(code: str):
             else:
                 st.night_action = random.choice(["fight", "fight", "fortify"])
                 if st.night_action == "fortify": st.fortified = True
+        else:
+            has_human_pending = True
     add_log(code, f"🌙 第 {r['round_num']} 夜降臨！請各位御主選擇今晚的夜晚行動。", "phase")
-    sync_room(code); maybe_resolve_night(code)
+    sync_room(code)
+    if not has_human_pending:
+        maybe_resolve_night(code)
 
 def maybe_resolve_night(code: str):
     r = ROOMS[code]
@@ -474,8 +414,7 @@ def resolve_night(code: str):
             random.shuffle(fs)
             for i in range(0, len(fs) - 1, 2):
                 a, b = fs[i], fs[i + 1]
-                if a.escaped or b.escaped:
-                    add_log(code, f"💨 {loc}：{a.name} 與 {b.name} 因令咒強制撤退錯開！", "info"); continue
+                if a.escaped or b.escaped: add_log(code, f"💨 {loc}：{a.name} 與 {b.name} 因令咒強制撤退錯開！", "info"); continue
                 if (a.night_action == "flee" and random.random() < a.eff_escape_rate()) or (b.night_action == "flee" and random.random() < b.eff_escape_rate()):
                     add_log(code, f"🏃 {loc}：其中一方成功逃脫，未爆發遭遇戰！", "info"); continue
                 duels.append({"id": gen_code(), "loc": loc, "a": a.pid, "b": b.pid, "choices": {}, "resolved": False})
@@ -486,11 +425,9 @@ def resolve_night(code: str):
             sa, sb = r["states"][d["a"]], r["states"][d["b"]]
             add_log(code, f"⚔️ {d['loc']} 爆發遭遇戰：{sa.name} VS {sb.name}！", "combat")
             for p in (sa, sb):
-                if p.is_ai:
-                    d["choices"][p.pid] = "np" if (p.mp >= p.np_cost() and p.np_sealed_turns == 0 and random.random() < 0.45) else random.choice(["strike", "counter", "ambush"])
+                if p.is_ai: d["choices"][p.pid] = "np" if (p.mp >= p.np_cost() and p.np_sealed_turns == 0 and random.random() < 0.45) else random.choice(["strike", "counter", "ambush"])
         sync_room(code); maybe_resolve_duels(code)
-    else:
-        finish_night_to_day(code)
+    else: finish_night_to_day(code)
 
 def maybe_resolve_duels(code: str):
     r = ROOMS[code]
@@ -568,7 +505,6 @@ def finish_night_to_day(code: str):
         if st.is_ai and not st.location: st.location = random.choice(avail)
     add_log(code, f"☀️ 第 {r['round_num']} 回合早上開始！請選擇據點。", "phase")
     sync_room(code)
-
 @app.route("/")
 def index():
     return render_template("index.html", relic_pool=RELIC_POOL, relic_price=RELIC_PRICE)
@@ -665,9 +601,11 @@ def on_pick_loc(data):
     r = ROOMS.get(code)
     if not r or r["phase"] != "day": return
     st = r["states"].get(pid)
-    if not st or not st.alive or (st.fortified and st.location): return
+    if not st or not st.alive: return
+    if st.fortified and st.location and st.location not in r["blocked_locations"]: return
     st.location = loc; sync_room(code)
-    if all(s.location for s in r["states"].values() if s.alive): advance_to_night(code)
+    if all(s.location for s in r["states"].values() if s.alive):
+        advance_to_night(code)
 
 @socketio.on("night_action")
 def on_night_action(data):
@@ -706,7 +644,7 @@ def on_gather_intel(data):
     if not others: return
     st.gathered_intel = True; t = random.choice(others)
     past_hints = st.intel_history.get(t.pid, [])
-    chosen_angle = random.choice(["生平的某個冷門轉折或失敗", "敵人或宿敵眼中的他/她", "一件象徵性的物品、色彩或數字", "死前的遺憾或結局後的傳聞", "一個與其身分相反的哲學悖論"])
+    chosen_angle = random.choice(["生平的某個冷門轉折或失敗", "敵人或宿敵眼中的他/她", "一件象徵性的物品、色彩或數字", "死前的遺憾或結局後的傳聞", "一個與其身分完全相反的哲學悖論"])
     avoid_block = ("\n【禁止重複】以下是先前已給過的提示，絕對不能使用相同比喻、意象或句型：\n" + "\n".join(f"- {h}" for h in past_hints[-4:])) if past_hints else ""
     prompt = f"請針對 FGO 從者「{t.true_name}」（職階：{t.servant_class}），從「{chosen_angle}」寫一則**約 200～320 字的長篇華麗謎語**。禁止出現真名、職階、寶具名或武器名。{avoid_block}"
     fallback_pool = [
@@ -754,62 +692,35 @@ def on_identify(data):
         pen = (7 if caller.master["id"] == "kiritsugu" else 15) + (5 if victim.has_innocent_monster else 0)
         caller.hp = max(0, caller.hp - pen)
         add_log(code, f"❌ {caller.name} 真名看破猜錯，遭到反噬 -{pen} HP！", "combat")
-        if caller.hp <= 0:
-            caller.alive = False
-            r["elim_order"].append(caller.pid)
-    if not check_win(code):
-        sync_room(code)
+        if caller.hp <= 0: caller.alive = False; r["elim_order"].append(caller.pid)
+    if not check_win(code): sync_room(code)
 
 @socketio.on("use_seal")
 def on_use_seal(data):
     code, pid, stype = data.get("code"), data.get("pid"), data.get("seal_type")
-    r = ROOMS.get(code)
-    st = r["states"].get(pid) if r else None
-    if not st or not st.alive or st.command_seals <= 0:
-        return
+    r = ROOMS.get(code); st = r["states"].get(pid) if r else None
+    if not st or not st.alive or st.command_seals <= 0: return
     st.command_seals -= 1
-    if stype == "heal":
-        st.hp = min(st.max_hp, st.hp + 40)
-        msg = "回復 +40 HP"
-    elif stype == "buff":
-        st.np_buff = True
-        msg = "本回合傷害翻倍"
-    else:
-        st.escaped = True
-        msg = "本回合遭遇戰必逃成功"
-    emit("private_msg", {"title": "🩸 令咒已發動", "body": f"{msg}（剩餘令咒：{st.command_seals}）"})
-    sync_room(code)
+    if stype == "heal": st.hp = min(st.max_hp, st.hp + 40); msg = "回復 +40 HP"
+    elif stype == "buff": st.np_buff = True; msg = "本回合傷害翻倍"
+    else: st.escaped = True; msg = "本回合遭遇戰必逃成功"
+    emit("private_msg", {"title": "🩸 令咒已發動", "body": f"{msg}（剩餘令咒：{st.command_seals}）"}); sync_room(code)
 
 @socketio.on("cast_master")
 def on_cast_master(data):
     code, pid = data.get("code"), data.get("pid")
-    r = ROOMS.get(code)
-    st = r["states"].get(pid) if r else None
-    if not st or not st.alive or r["phase"] != "day":
-        return
-    if st.master_cd > 0 or st.master_active:
-        return emit("error_msg", {"msg": "御主魔術冷卻中，或本回合已發動過！"})
-    m = st.master
-    st.master_active = True
-    st.master_cd = max(1, m["cd"] - (1 if st.has_mc("atlas") else 0))
+    r = ROOMS.get(code); st = r["states"].get(pid) if r else None
+    if not st or not st.alive or r["phase"] != "day": return
+    if st.master_cd > 0 or st.master_active: return emit("error_msg", {"msg": "御主魔術冷卻中，或本回合已發動過！"})
+    m = st.master; st.master_active = True; st.master_cd = max(1, m["cd"] - (1 if st.has_mc("atlas") else 0))
     extra = ""
-    if m["id"] == "illya":
-        st.mp = min(st.max_mp, st.mp + 30)
-        extra = f"\n→ 立刻回復 +30 MP"
-    elif m["id"] == "kariya":
-        st.hp, st.mp = max(1, st.hp - 12), min(st.max_mp, st.mp + 25)
-        extra = "\n→ 自損 12 HP，獲 +25 MP"
-    elif m["id"] == "ritsuka":
-        st.mp = min(st.max_mp, st.mp + 15)
-        extra = "\n→ 獲得攻擊力 +25% 並回復 +15 MP"
+    if m["id"] == "illya": st.mp = min(st.max_mp, st.mp + 30); extra = f"\n→ 立刻回復 +30 MP"
+    elif m["id"] == "kariya": st.hp, st.mp = max(1, st.hp - 12), min(st.max_mp, st.mp + 25); extra = "\n→ 自損 12 HP，獲 +25 MP"
+    elif m["id"] == "ritsuka": st.mp = min(st.max_mp, st.mp + 15); extra = "\n→ 獲得攻擊力 +25% 並回復 +15 MP"
     elif m["id"] == "elmelloi2":
-        st.mp = min(st.max_mp, st.mp + 15)
-        others = [s for s in r["states"].values() if s.alive and s.pid != pid]
-        if others:
-            t = random.choice(others)
-            extra = f"\n→ 回復 +15 MP\n🔎 解析對象：{t.name}（{t.rarity}★ {t.servant_class}）"
-    emit("private_msg", {"title": f"🪄 發動御主魔術【{m['active_name']}】", "body": f"{m['active_desc']}{extra}"})
-    sync_room(code)
+        st.mp = min(st.max_mp, st.mp + 15); others = [s for s in r["states"].values() if s.alive and s.pid != pid]
+        if others: t = random.choice(others); extra = f"\n→ 回復 +15 MP\n🔎 解析對象：{t.name}（{t.rarity}★ {t.servant_class}）"
+    emit("private_msg", {"title": f"🪄 發動御主魔術【{m['active_name']}】", "body": f"{m['active_desc']}{extra}"}); sync_room(code)
 
 @socketio.on("disconnect")
 def on_disconnect():
@@ -818,8 +729,7 @@ def on_disconnect():
         r = ROOMS.get(info[0])
         if r:
             for m in r["members"]:
-                if m["pid"] == info[1]:
-                    m["sid"] = None
+                if m["pid"] == info[1]: m["sid"] = None
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
