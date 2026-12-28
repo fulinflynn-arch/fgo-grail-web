@@ -70,7 +70,7 @@ MASTER_POOL = [
     {"id": "rin", "name": "遠坂凜", "series": "Fate/stay night", "img": "/static/masters/rin.png", "passive_name": "才女的魔術迴路", "passive_desc": "最大魔力上限額外 +20 MP。", "active_name": "寶石爆破", "active_desc": "本回合遭遇戰額外造成 +25 固定傷害。", "cd": 3},
     {"id": "shirou", "name": "衛宮士郎", "series": "Fate/stay night", "img": "/static/masters/shirou.png", "passive_name": "強化", "passive_desc": "遭遇戰普通攻擊基礎傷害 +10%。", "active_name": "熾天覆七重圓環", "active_desc": "下一次遭遇戰受到的傷害降低至 30%。", "cd": 4},
     {"id": "kiritsugu", "name": "衛宮切嗣", "series": "Fate/Zero", "img": "/static/masters/kiritsugu.png", "passive_name": "切斷與結合", "passive_desc": "對 Caster 或已加固陣地傷害 +20%；真名看破失敗只扣 7 HP。", "active_name": "固有時御・二倍速", "active_desc": "本回合逃跑成功率 100%；迎戰則普通攻擊 +30%。", "cd": 3},
-    {"id": "illya", "name": "伊莉雅絲菲爾", "series": "Fate/stay night", "img": "/static/masters/illya.png", "passive_name": "愛因茲貝倫的魔術迴路", "passive_desc": "最大 MP 上限額外 +25；受到攻擊時有 30% 機率將 10 點傷害轉為回復 MP。", "active_name": "緊急魔力供給", "active_desc": "立刻為從者灌注 +30 MP。", "cd": 3},
+    {"id": "illya", "name": "伊莉雅絲菲爾", "series": "Fate/stay night", "img": "/static/masters/illya.png", "passive_name": "愛因茲貝倫的魔術迴路", "passive_desc": "最大 MP 上限額外 +10；休整（Rest）時額外回復 +8 MP。", "active_name": "銀絲的束縛", "active_desc": "消耗 10 MP，本回合遭遇戰使對手無法解放寶具（封印 1 回合），並讓自身減傷 25%。", "cd": 3},
     {"id": "kayneth", "name": "肯尼斯", "series": "Fate/Zero", "img": "/static/masters/kayneth.png", "passive_name": "月靈髓液的戒備", "passive_desc": "處於「已加固陣地」時，遭遇戰受到攻擊有 25% 機率反彈 10 點固定傷害給對手。", "active_name": "月靈髓液・自動防禦", "active_desc": "下一場遭遇戰減傷 60%。", "cd": 3},
     {"id": "kariya", "name": "間桐雁夜", "series": "Fate/Zero", "img": "/static/masters/kariya.png", "passive_name": "以命換魔", "passive_desc": "解放寶具消耗 MP 減少 15。", "active_name": "血肉代償", "active_desc": "自損 12 HP，獲 +25 MP 與本回合攻擊 +25%。", "cd": 2},
     {"id": "sakura", "name": "間桐櫻", "series": "Fate/stay night", "img": "/static/masters/sakura.png", "passive_name": "黑聖杯的餘波", "passive_desc": "造成傷害時額外吸取對手 5 MP 並回 5 HP。", "active_name": "影之吞噬", "active_desc": "命中後額外扣除對手 20 MP 並封印其下回合寶具。", "cd": 3},
@@ -313,7 +313,7 @@ class PlayerState:
         self.guts_available, self.next_dmg_halved = (self.servant_class == "Lancer"), False
         self.max_hp = 200 + self.end_hp_bonus + (15 if self.has_natural_body else 0)
         self.hp = self.max_hp
-        self.max_mp = 100 + self.mana_mp_bonus + (20 if self.master["id"] == "rin" else 0) + (25 if self.master["id"] == "illya" else 0)
+        self.max_mp = 100 + self.mana_mp_bonus + (20 if self.master["id"] == "rin" else 0) + (10 if self.master["id"] == "illya" else 0)
         self.mp = self.max_mp
         self.command_seals = 3
         self.alive, self.location, self.fortified, self.revealed = True, None, False, False
@@ -416,7 +416,7 @@ def advance_to_night(code: str):
             elif st.hp < 90: st.night_action = "rest"
             elif st.hp < 60: st.night_action = "flee"
             else:
-                st.night_action = random.choice(["fight", "fight", "fortify"])
+                st.night_action = random.choice(["fight", "fight", "fortify", "sabotage"])
                 if st.night_action == "fortify": st.fortified = True
         else: has_human_pending = True
     add_log(code, f"🌙 第 {r['round_num']} 夜降臨！請各位御主選擇今晚的夜晚行動。", "phase")
@@ -447,14 +447,34 @@ def resolve_night(code: str):
             if st.has_territory: st.mp = min(st.max_mp, st.mp + 5)
         elif st.night_action == "dismantle": st.fortified = False
         loc_map.setdefault(st.location, []).append(st)
+
+    # 處理「破壞陣地」夜間行動
+    for loc, fs in loc_map.items():
+        saboteurs = [p for p in fs if p.night_action == "sabotage"]
+        for sab in saboteurs:
+            targets = [p for p in fs if p.pid != sab.pid and p.fortified and (sab.team is None or p.team != sab.team)]
+            if targets:
+                for tgt in targets:
+                    tgt.fortified = False
+                    dmg = 15
+                    tgt.hp = max(0, tgt.hp - dmg)
+                    add_log(code, f"🔨 {sab.name} 在 {loc} 發動【破壞陣地】，震碎了 {tgt.name} 的防禦並造成 {dmg} 點傷害！", "combat")
+                    if tgt.hp <= 0 and tgt.alive:
+                        tgt.alive = False
+                        r["elim_order"].append(tgt.pid)
+                        add_log(code, f"💀 {tgt.name} 因陣地崩塌退場！（{tgt.servant_class}・{tgt.true_name}）", "death")
+            else:
+                add_log(code, f"🔨 {sab.name} 在 {loc} 嘗試破壞陣地，但現場沒有敵方的加固陣地。", "info")
+
     if check_win(code): return
     duels = []
     for loc, fs in loc_map.items():
+        fs = [p for p in fs if p.alive]
         if len(fs) == 1:
             s = fs[0]
             if s.night_action == "rest":
                 hg = 15 + (5 if s.servant_class == "Archer" else 0) + (5 if s.master["id"] == "ritsuka" else 0) + (10 if s.master["id"] == "darnic" and s.hp < s.max_hp * 0.5 else 0)
-                mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0)
+                mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0) + (8 if s.master["id"] == "illya" else 0)
                 s.hp, s.mp = min(s.max_hp, s.hp + hg), min(s.max_mp, s.mp + mg); add_log(code, f"📍 {loc}：{s.name} 休整回復 +{hg} HP / +{mg} MP。", "info")
             else: add_log(code, f"📍 {loc}：{s.name} 度過了平靜的一晚。", "info")
         elif len(fs) >= 2:
@@ -517,6 +537,8 @@ def resolve_single_duel(code: str, d: dict):
     if db > 0 and a.fortified: db = max(5, int(db * (0.35 if a.has_territory else 0.50)))
     if da > 0 and b.servant_class == "Ruler": da = max(1, int(da * 0.85))
     if db > 0 and a.servant_class == "Ruler": db = max(1, int(db * 0.85))
+    if da > 0 and b.master["id"] == "illya" and b.master_active: da = max(1, int(da * 0.75))
+    if db > 0 and a.master["id"] == "illya" and a.master_active: db = max(1, int(db * 0.75))
     if da > 0 and b.has_mc("fifth_true"): da = max(1, da - 5)
     if db > 0 and a.has_mc("fifth_true"): db = max(1, db - 5)
     if da > 0: da = max(1, da - b.end_dr)
@@ -524,19 +546,34 @@ def resolve_single_duel(code: str, d: dict):
     if da > 0 and random.random() < a.luck_crit: da = int(da * 1.3)
     if db > 0 and random.random() < b.luck_crit: db = int(db * 1.3)
 
-    illya_notes = []
-    if da > 0 and b.master["id"] == "illya" and random.random() < 0.30:
-        conv = min(10, da); da -= conv; b.mp = min(b.max_mp, b.mp + conv)
-        illya_notes.append(f"💎 {b.name} 觸發【愛因茲貝倫的魔術迴路】，將 {conv} 點傷害轉為 MP！")
-    if db > 0 and a.master["id"] == "illya" and random.random() < 0.30:
-        conv = min(10, db); db -= conv; a.mp = min(a.max_mp, a.mp + conv)
-        illya_notes.append(f"💎 {a.name} 觸發【愛因茲貝倫的魔術迴路】，將 {conv} 點傷害轉為 MP！")
-
     b.hp, a.hp = max(0, b.hp - da), max(0, a.hp - db)
     la = f"💥 寶具《{a.np_name}》" if ma == "np" else MOVE_LABELS[ma]
     lb = f"💥 寶具《{b.np_name}》" if mb == "np" else MOVE_LABELS[mb]
     add_log(code, f"⚔️ {d['loc']} 結算：{a.name}（{la}→{da}傷） VS {b.name}（{lb}→{db}傷）", "combat")
-    for note in illya_notes: add_log(code, note, "info")
+
+    # 寶具破壞據點判定
+    def is_world_or_city_np(st: PlayerState) -> bool:
+        return st.np_type == "attack" and any(k in st.np_target_type for k in ("對界", "對城", "對國"))
+
+    both_attack_np = (ma == "np" and mb == "np" and a.np_type == "attack" and b.np_type == "attack")
+    single_cataclysm_np = (ma == "np" and is_world_or_city_np(a)) or (mb == "np" and is_world_or_city_np(b))
+    if both_attack_np or single_cataclysm_np:
+        locs, church_name = get_room_locs(r)
+        avail_after = [l for l in locs if l not in r["blocked_locations"]]
+        if d["loc"] != church_name and d["loc"] not in r["blocked_locations"] and len(avail_after) > 1:
+            r["blocked_locations"].add(d["loc"])
+            a.fortified = False
+            b.fortified = False
+            reason = "雙重攻擊型寶具碰撞" if both_attack_np else "對界／對城／對國寶具的毀滅性解放"
+            add_log(code, f"💥 {reason}！強大的魔力徹底摧毀了據點「{d['loc']}」（該據點即日起封鎖）！", "phase")
+
+    # 伊莉雅主動技【銀絲的束縛】封印效果
+    if a.master["id"] == "illya" and a.master_active and b.hp > 0:
+        b.np_sealed_turns = max(b.np_sealed_turns, 1)
+        add_log(code, f"🕸️ {a.name} 的【銀絲的束縛】生效，{b.name} 受到魔術束縛（下回合寶具封印 1 回合）！", "info")
+    if b.master["id"] == "illya" and b.master_active and a.hp > 0:
+        a.np_sealed_turns = max(a.np_sealed_turns, 1)
+        add_log(code, f"🕸️ {b.name} 的【銀絲的束縛】生效，{a.name} 受到魔術束縛（下回合寶具封印 1 回合）！", "info")
 
     if da > 0 and b.master["id"] == "kayneth" and b.fortified and random.random() < 0.25:
         a.hp = max(0, a.hp - 10); add_log(code, f"🪞 {b.name} 觸發【月靈髓液的戒備】，反彈 10 點固定傷害給 {a.name}！", "combat")
@@ -592,7 +629,7 @@ def finish_night_to_day(code: str):
     sync_room(code)
 
 @app.route("/")
-def index(): return render_template("index.html", relic_pool=RELIC_POOL, relic_price=RELIC_PRICE)
+def index(): return render_template("index.html", relic_pool=RELIC_POOL, relic_price=RELIC_PRICE, master_pool=MASTER_POOL)
 
 @socketio.on("list_rooms")
 def on_list_rooms(): emit_lobby_list()
@@ -724,7 +761,8 @@ def on_pick_loc(data):
     if not r or r["phase"] != "day": return
     st = r["states"].get(pid)
     if not st or not st.alive: return
-    if st.fortified and st.location and st.location not in r["blocked_locations"]: return
+    if st.fortified and st.location and st.location not in r["blocked_locations"] and loc != st.location:
+        return emit("error_msg", {"msg": "陣地加固中無法移動！請點擊目前所在的據點「確認留守」，或於夜間拆除／被破壞後再移動。"})
     st.location = loc; sync_room(code)
     if all(s.location for s in r["states"].values() if s.alive): advance_to_night(code)
 
@@ -816,7 +854,13 @@ def on_cast_master(data):
     if not st or not st.alive or r["phase"] != "day": return
     if st.master_cd > 0 or st.master_active: return emit("error_msg", {"msg": "御主魔術冷卻中，或本回合已發動過！"})
     m = st.master; st.master_active = True; st.master_cd = max(1, m["cd"] - (1 if st.has_mc("atlas") else 0)); extra = ""
-    if m["id"] == "illya": st.mp = min(st.max_mp, st.mp + 30); extra = "\n→ 立刻回復 +30 MP"
+    if m["id"] == "illya":
+        if st.mp < 10:
+            st.master_active = False
+            st.master_cd = 0
+            return emit("error_msg", {"msg": "魔力不足 10 MP，無法發動【銀絲的束縛】！"})
+        st.mp -= 10
+        extra = "\n→ 已消耗 10 MP，本回合遭遇戰獲得 25% 減傷並封印對手寶具 1 回合！"
     elif m["id"] == "kariya": st.hp, st.mp = max(1, st.hp - 12), min(st.max_mp, st.mp + 25); extra = "\n→ 自損 12 HP，獲 +25 MP"
     elif m["id"] == "ritsuka": st.mp = min(st.max_mp, st.mp + 15); extra = "\n→ 獲得攻擊力 +25% 並回復 +15 MP"
     elif m["id"] == "elmelloi2":
