@@ -58,7 +58,7 @@
     .tag-creator { border-color: #ffd700; color: #ffe98a; background: rgba(120,86,10,0.35); font-weight: 700; }
     .portrait-wrap { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 12px; }
     .servant-art { width: 118px; height: 168px; object-fit: cover; border: 1px solid var(--gold); background: #0a090d; flex-shrink: 0; }
-    .master-avatar { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--crimson-bright); flex-shrink: 0; }
+    .master-avatar { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--crimson-bright); background: #0a090d; flex-shrink: 0; }
     .master-badge-avatar { width: 52px; height: 52px; border: 1px solid var(--crimson-bright); background: #2b0f18; color: var(--gold-bright); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
     .face-icon { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--gold-dim); flex-shrink: 0; }
     .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; text-align: center; }
@@ -300,6 +300,15 @@
   let currentDuelId = null, currentPhase = "lobby", activeMeTab = "servant";
   let lastChatLen = -1, lastLogLen = -1, lastReportText = "";
 
+  function makeMasterAvatarHtml(master) {
+    if (!master) return `<div class="master-badge-avatar">御</div>`;
+    const fallbackChar = (master.name || "御").charAt(0);
+    if (master.img) {
+      return `<img class="master-avatar" src="${master.img}" alt="${master.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\'>${fallbackChar}</div>'" />`;
+    }
+    return `<div class="master-badge-avatar">${fallbackChar}</div>`;
+  }
+
   // === Web Audio 簡易音效引擎 ===
   const audioCtx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
   function playSfx(kind) {
@@ -404,7 +413,20 @@
   function copyReportText() { navigator.clipboard?.writeText(lastReportText); }
   function toggleShop() { const el = document.getElementById("shop-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderShop(); }
   function toggleMasters() { const el = document.getElementById("master-dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderMasterDex(); }
-  function renderMasterDex() { document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => `<div class="item-box"><b style="color:var(--gold-bright)">${m.name}</b> <span class="small">（${m.series}）</span><div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div><div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div></div>`).join(""); }
+  function renderMasterDex() {
+    document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => `
+      <div class="item-box">
+        <div class="row" style="align-items:flex-start; margin-bottom:6px;">
+          ${makeMasterAvatarHtml(m)}
+          <div style="flex:1; min-width:0;">
+            <b style="color:var(--gold-bright)">${m.name}</b> <span class="small">（${m.series}）</span>
+          </div>
+        </div>
+        <div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div>
+        <div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div>
+      </div>
+    `).join("");
+  }
   function renderShop() {
     const wrap = document.getElementById("shop-list"); wrap.innerHTML = "";
     RELIC_POOL.forEach(r => {
@@ -472,8 +494,36 @@
     }
     if (st.me) {
       const m = st.me;
-      document.getElementById("me-info").innerHTML = `<div class="portrait-wrap">${m.art_url ? `<img class="servant-art" src="${m.art_url}" />` : ""}<div style="flex:1;"><b style="color:var(--gold-bright); font-size:1.05rem;">${"★".repeat(m.rarity)} ${m.servant_class}・${m.true_name}</b><div class="small" style="margin:4px 0;">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div><div class="small" style="line-height:1.6;">詞條：${m.special_skills.join("、") || "無"}</div></div></div><div class="grid-2"><div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div><div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div></div>`;
-      document.getElementById("me-master-info").innerHTML = `<div class="item-box"><b style="color:var(--gold-bright)">${m.master.name}</b><div class="small">被動【${m.master.passive_name}】：${m.master.passive_desc}</div><div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div></div>`;
+      const masterAvatar = makeMasterAvatarHtml(m.master);
+      document.getElementById("me-info").innerHTML = `
+        <div class="portrait-wrap">
+          ${m.art_url ? `<img class="servant-art" src="${m.art_url}" />` : ""}
+          <div style="flex:1; min-width:0;">
+            <div class="row" style="margin-bottom:6px;">
+              ${masterAvatar}
+              <div>
+                <b style="color:var(--gold-bright); font-size:1.05rem;">${"★".repeat(m.rarity)} ${m.servant_class}・${m.true_name}</b>
+                <div class="small">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div>
+              </div>
+            </div>
+            <div class="small" style="line-height:1.6;">詞條：${m.special_skills.join("、") || "無"}</div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div>
+          <div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div>
+        </div>
+      `;
+      document.getElementById("me-master-info").innerHTML = `
+        <div class="portrait-wrap">
+          ${masterAvatar}
+          <div style="flex:1; min-width:0;">
+            <b style="color:var(--gold-bright); font-size:1.1rem;">${m.master.name}</b> <span class="small">（${m.master.series || ""}）</span>
+            <div class="small" style="margin-top:4px;">被動【${m.master.passive_name}】：${m.master.passive_desc}</div>
+            <div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div>
+          </div>
+        </div>
+      `;
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
       if (st.phase === "day") {
         document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`).join("");
