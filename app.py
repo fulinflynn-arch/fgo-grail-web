@@ -84,6 +84,14 @@ MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林
 - 不要使用 **粗體** 符號（純文字顯示）。
 - 絕對不能直接寫出：從者真名、寶具全名。"""
 
+MERLIN_STORY_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，也是這場《聖杯戰爭》的監督者。
+【任務目標】
+目前場上所有敵對從者的真名都已被識破，不需要再出謎語了。請用梅林優雅又帶點戲謔、愛看熱鬧的口吻（偶爾帶 🌸、✨、🎭），講述一則指定從者或御主的有趣歷史／神話軼聞、FGO 小故事或性格反差。
+【風格與硬性要求】
+- 可以直接提及從者真名或御主名字。
+- 長度控制在 120～180 字，生動有趣、資訊密度高。
+- 不要使用 **粗體** 符號（純文字顯示）。"""
+
 KOTOMINE_PROMPT = """你現在是聖教會的神父「言峰綺禮（Kotomine Kirei）」，負責接待進入教會避難的御主。
 【性格與說話風格】
 - 冷靜、低沉、充滿哲理與宗教氣息，偶爾說「愉悅吧」。
@@ -1241,15 +1249,40 @@ def on_gather_intel(data):
     code, pid = data.get("code"), data.get("pid"); r = ROOMS.get(code); st = r["states"].get(pid) if r else None
     if not st or not st.alive or st.gathered_intel: return
     others = [s for s in r["states"].values() if s.alive and s.pid != pid and not s.revealed and (st.team is None or s.team != st.team)]
-    if not others: return emit("error_msg", {"msg": "目前場上所有存活敵對從者的真名皆已被識破！"})
+
     st.gathered_intel = True
     mp_bonus = (10 if st.master["id"] == "tokiomi" else 0) + (5 if st.has_mc("new_year") else 0)
-    if mp_bonus > 0: st.mp = min(st.max_mp, st.mp + mp_bonus)
+    if mp_bonus > 0:
+        st.mp = min(st.max_mp, st.mp + mp_bonus)
+    mp_tag = f" [+{mp_bonus}MP]" if mp_bonus else ""
+
+    # === 全場真名都被識破時，梅林改說隨機從者或御主的小故事 ===
+    if not others:
+        alive_all = [s for s in r["states"].values() if s.alive] or [st]
+        pick_type = random.choice(["servant", "master"])
+        target = random.choice(alive_all)
+        if pick_type == "servant":
+            prompt = f"請講述關於從者「{target.true_name}」（職階：{target.servant_class}）的歷史／神話軼聞或 FGO 趣味小故事。"
+            fallback = f"🌸 哎呀呀，舞台上的假面都已經被揭光了呢！既然沒什麼好猜的，我就講個關於「{target.true_name}」的小插曲吧：\n即使是名震史冊的 {target.servant_class}，在阿瓦隆的觀測窗裡也偶爾會露出意想不到的反差呢。好好享受這場沒有秘密的最終決戰吧✨"
+            title = f"📖 梅林的閒談｜從者逸話{mp_tag}"
+        else:
+            m_name = target.master["name"]
+            m_series = target.master.get("series", "聖杯戰爭")
+            prompt = f"請講述關於御主「{m_name}」（出處：{m_series}）的性格軼聞、魔術師小習慣或趣味幕後小故事。"
+            fallback = f"🌸 嗯？所有人的底牌都掀開了嗎？那我們來聊聊御主「{m_name}」好了。\n來自《{m_series}》的魔術師，雖然總是把大局與勝負掛在嘴邊，但在聖杯戰爭這種瘋狂的劇本裡，往往最有趣的就是人類自己的執念呢✨"
+            title = f"📖 梅林的閒談｜御主逸話{mp_tag}"
+
+        story = ai_text(MERLIN_STORY_PROMPT, prompt, fallback)
+        emit("private_msg", {"title": title, "body": story})
+        sync_room(code)
+        return
+
+    # === 仍有未識破真名的對手 ===
     t = random.choice(others)
     real_facts = f"真名：{t.true_name}\n職階：{t.servant_class}（{t.rarity}★）\n寶具：{t.np_name}（{t.np_target_type}）\n技能：{', '.join(t.skill_names) if t.skill_names else '無'}\n六維：筋力{t.str_rank} / 耐久{t.end_rank} / 敏捷{t.agi_rank} / 魔力{t.mana_rank} / 幸運{t.luck} / 寶具{t.np_rank}"
     riddle = ai_text(MERLIN_PROMPT, f"請根據以下真實設定用梅林口吻給出 3 條具體線索（嚴禁寫出真名與寶具全名）：\n{real_facts}", f"🌸 魔術迴路受干擾，直接報你硬情報：\n① {t.rarity}★，寶具類型為「{t.np_target_type}」。\n② 真名長度共 {len(t.true_name)} 個字（含符號）。\n③ 敏捷 {t.agi_rank}、魔力 {t.mana_rank}。")
     st.intel_history.setdefault(t.pid, []).append(riddle)
-    emit("private_msg", {"title": f"🕵️ 情報謎語（關於 {t.name}）" + (f" [+{mp_bonus}MP]" if mp_bonus else ""), "body": riddle})
+    emit("private_msg", {"title": f"🕵️ 情報謎語（關於 {t.name}）{mp_tag}", "body": riddle})
     sync_room(code)
 
 @socketio.on("duel_move")
