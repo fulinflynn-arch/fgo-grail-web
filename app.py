@@ -18,11 +18,14 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 MODEL_NAME = "gemini-2.5-flash"
 ai_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
-MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，同時也是這場《聖杯戰爭》的監督者與觀眾。
-【性格與說話風格】
-- 表面溫柔、優雅、輕鬆，實則是愛看熱鬧的樂子人，把這場聖杯戰爭當成一場「精彩的舞台劇」。
-- 常用 🌸、✨、🎭、⚔️ 等符號，不提及自己是 AI。
-- 每次發言與出謎語時請寫成**豐富、有畫面感的長篇獨白（約 200～350 字）**，包含阿瓦隆視角的開場寒暄、層層疊疊的詩意線索與一點耐人尋味的餘韻，不要只寫短短兩三句。"""
+MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，也是這場《聖杯戰爭》的監督者。
+【任務目標】
+你正在給玩家「蒐集情報」的謎語線索，用來猜出敵對從者的真名。
+【風格與硬性要求】
+- 保持梅林優雅、愛看熱鬧、偶爾帶 🌸、✨、🎭 的口吻，但**不要寫一堆沒有資訊量的空泛抒情或廢話**。
+- 必須針對該從者**真實的歷史、神話、傳說或 FGO 設定**，明確給出 **3 條具體且可推理的線索**（例如：具體的典故事件、著名的敵人或盟友、象徵性的色彩/動物/數字/食物/天候、經典名場面或性格反差、寶具效果的間接描述）。
+- 長度控制在 **120～200 字**，簡潔有力、資訊密度高。
+- 絕對不能直接寫出：從者真名、寶具全名。"""
 
 KOTOMINE_PROMPT = """你現在是冬木聖教會的神父「言峰綺禮（Kotomine Kirei）」，負責接待進入教會避難的御主。
 【性格與說話風格】
@@ -179,7 +182,7 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
 def ai_text(sys_prompt: str, prompt: str, fallback: str) -> str:
     if not ai_client: return fallback
     try:
-        res = ai_client.models.generate_content(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.9))
+        res = ai_client.models.generate_content(model=MODEL_NAME, contents=prompt, config=types.GenerateContentConfig(system_instruction=sys_prompt, temperature=0.85))
         if res.text: return res.text.strip()[:1500]
     except Exception: pass
     return fallback
@@ -422,7 +425,6 @@ def finish_night_to_day(code: str):
         if st.np_sealed_turns > 0: st.np_sealed_turns -= 1
         if st.is_ai and not st.location: st.location = random.choice(avail)
     add_log(code, f"☀️ 第 {r['round_num']} 回合早上開始！請選擇據點。", "phase"); sync_room(code)
-
 @app.route("/")
 def index(): return render_template("index.html", relic_pool=RELIC_POOL, relic_price=RELIC_PRICE)
 
@@ -543,11 +545,17 @@ def on_gather_intel(data):
     others = [s for s in r["states"].values() if s.alive and s.pid != pid]
     if not others: return
     st.gathered_intel = True; t = random.choice(others); past_hints = st.intel_history.get(t.pid, [])
-    chosen_angle = random.choice(["生平的某個冷門轉折或失敗", "敵人或宿敵眼中的他/她", "一件象徵性的物品、色彩或數字", "死前的遺憾或結局後的傳聞", "一個與其身分完全相反的哲學悖論"])
-    avoid_block = ("\n【禁止重複】以下是先前已給過的提示，絕對不能使用相同比喻、意象或句型：\n" + "\n".join(f"- {h}" for h in past_hints[-4:])) if past_hints else ""
-    prompt = f"請針對 FGO 從者「{t.true_name}」（職階：{t.servant_class}），從「{chosen_angle}」寫一則**約 200～320 字的長篇華麗謎語**。禁止出現真名、職階、寶具名或武器名。{avoid_block}"
-    fallback_pool = ["「🌸 哎呀哎呀，看來你很想知道對手藏在斗篷底下的秘密呢。我就從阿瓦隆的高塔上，稍微替你撥開一點夜霧吧。\n\n鏡中倒映的從來不是他／她真正的樣貌，而是被時代遺棄的影子。那雙曾經握緊信念的手，在無數次轉折與背叛後依舊踏入了冬木的夜晚。🎭 你能把這段倒影拼湊出正確的名字嗎？」", "「✨ 喔？想要偷看下一幕戲的劇本嗎？真拿你沒辦法，畢竟觀眾太早失去懸念也很無聊呢。\n\n試著翻開歷史書頁最不起眼的註腳吧——在那裡，藏著一場沒有任何觀眾鼓掌的落幕。🌸 仔細聆聽風裡的迴響，答案也許比你想像得更近喔。」"]
-    riddle = ai_text(MERLIN_PROMPT, prompt, random.choice([fb for fb in fallback_pool if fb not in past_hints] or fallback_pool))
+    chosen_angle = random.choice(["真實歷史或神話中最著名的戰役、功績或事件", "與該從者關係最深的宿敵、摯友、君主或家人", "該從者最具代表性的外觀特徵、隨身物、動物或屬性", "該從者的致命弱點、死亡方式或死後的傳說", "FGO 裡該從者最具記憶點的梗、性格反差或寶具效果意象"])
+    avoid_block = ("\n【禁止重複】以下是先前已給過的線索，這次必須換全新的具體事實：\n" + "\n".join(f"- {h}" for h in past_hints[-4:])) if past_hints else ""
+    real_facts = f"真名：{t.true_name}\n職階：{t.servant_class}（{t.rarity}★）\n寶具：{t.np_name}（{t.np_target_type}）\n技能：{', '.join(t.skill_names) if t.skill_names else '無'}\n六維：筋力{t.str_rank} / 耐久{t.end_rank} / 敏捷{t.agi_rank} / 魔力{t.mana_rank} / 幸運{t.luck} / 寶具{t.np_rank}"
+    prompt = f"請根據以下從者的真實設定，從「{chosen_angle}」切入，用梅林的口吻提供 **3 條真正能讓人猜出真名的具體線索**：\n{real_facts}\n\n【格式要求】\n1. 一句簡短的梅林開場白。\n2. 用條列（①、②、③）寫出 3 條具體、互不重複的史實/傳說/設定線索（可以提到地區文化、時代背景、動物、顏色、相關人物關係，但不能直接寫出真名或寶具全名）。\n3. 嚴禁寫「鏡中倒影」「歷史註腳」「被背叛的英雄」這種任何角色都適用的空泛廢話。{avoid_block}"
+    rank_map = {"EX": 6, "A++": 5.5, "A+": 5.2, "A": 5, "B+": 4.2, "B": 4, "C": 3, "D": 2, "E": 1}
+    stat_list = [("筋力", t.str_rank), ("耐久", t.end_rank), ("敏捷", t.agi_rank), ("魔力", t.mana_rank), ("幸運", t.luck), ("寶具", t.np_rank)]
+    best_stat, worst_stat = max(stat_list, key=lambda x: rank_map.get(x[1], 3)), min(stat_list, key=lambda x: rank_map.get(x[1], 3))
+    np_kind_zh = {"attack": "攻擊型", "support": "輔助型", "debuff": "妨害型"}.get(t.np_type, "特殊型")
+    sk_hint = f"其中一項技能名稱帶有 {len(t.skill_names[0])} 個字。" if t.skill_names else "具備固有職階能力。"
+    fallback = f"🌸 哎呀，魔術迴路稍微受到干擾了，我就直接從阿瓦隆的觀測窗報給你幾條硬情報吧：\n① 稀有度為 **{t.rarity}★**，寶具類型屬於 **「{t.np_target_type}／{np_kind_zh}」**。\n② 六維中表現最突出的是 **{best_stat[0]}（{best_stat[1]}）**，相對較弱的是 **{worst_stat[0]}（{worst_stat[1]}）**。\n③ 真名長度共 **{len(t.true_name)} 個字**（含符號），{sk_hint}\n🎭 把這些數據拼起來，應該不難縮小範圍喔。"
+    riddle = ai_text(MERLIN_PROMPT, prompt, fallback)
     st.intel_history.setdefault(t.pid, []).append(riddle); emit("private_msg", {"title": f"🕵️ 情報謎語（關於 {t.name}）", "body": riddle}); sync_room(code)
 
 @socketio.on("duel_move")
