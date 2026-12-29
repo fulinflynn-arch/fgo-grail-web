@@ -355,7 +355,7 @@ BOND_PAIRS = [
     ("bazett", "庫・丘林", "⚡【凱爾特的緣分】「好久不見了，光之子。」", 15, 0),
     ("rin", "衛宮", "💎【宿命的紅寶石】「別拖後腿喔，Archer！」", 0, 15),
     ("kiritsugu", "阿爾托莉雅", "🔫【正義的背道】「……為了拯救多數人，必須有所犧牲。」", 0, 15),
-    ("kiritsugu", "衛宮", "🔫【殘影的繼承者】「你的理想，終究還是太天真了。」", 10, 10),
+    ("kiritsugu", "衛宮", "🔫【殘影的繼承者】「你的理想，終究還是太天真。」", 10, 10),
     ("illya", "赫拉克勒斯", "❄️【無敵的守護神】「上吧，Berserker！把他們通通碾碎！」", 20, 0),
     ("kayneth", "迪爾姆德", "💧【騎士的忠誠】「主君啊，我將以這雙魔槍捍衛您的榮耀。」", 15, 0),
     ("sakura", "美杜莎", "💜【紫花的契約】「……我會守護櫻的，無論代價為何。」", 15, 10),
@@ -477,10 +477,16 @@ def _rank_key(rank: str) -> str:
         if r.startswith(k): return k
     return "C"
 
+def _clean_np_name(val) -> str:
+    s = str(val or "").replace("\n", " ").replace("\r", " ").strip()
+    if not s or set(s) <= {"?", "？", "・", " "}:
+        return ""
+    return s
+
 def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
     if servant_id in DETAIL_CACHE: return DETAIL_CACHE[servant_id].copy()
     result = {
-        "np": "固有寶具", "atk_max": 10000, "np_type": "attack", "np_target_type": "對人寶具",
+        "np": f"{servant_class} 固有寶具", "atk_max": 10000, "np_type": "attack", "np_target_type": "對人寶具",
         "str_rank": "C", "end_rank": "C", "agi_rank": "C", "mana_rank": "C", "luck": "C", "np_rank": "C",
         "skill_names": [], "face_url": "", "art_url": "",
         "has_clairvoyance": False, "has_territory": (servant_class == "Caster"),
@@ -548,11 +554,10 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         if _rank_key(result["agi_rank"]) in ("A", "EX") or any(k in all_skill_names for k in ("縮地", "神速")): result["has_swift"] = True
         if servant_class == "Berserker" and any("狂化" in p for p in passive_title_list): result["has_madness_loss"] = True
         if _rank_key(result["end_rank"]) in ("D", "E"): result["has_fragile"] = True
+        np_n = ""
         if nps:
             np0 = nps[0]
-            np_n = str(np0.get("name") or np0.get("originalName") or "").replace("\n", " ").replace("\r", " ").strip()
-            if np_n:
-                result["np"] = np_n
+            np_n = _clean_np_name(np0.get("name")) or _clean_np_name(np0.get("originalName"))
             rt = str(np0.get("type", "")).strip(); result["np_target_type"] = _classify_np_target(rt)
             override = next((v for k, v in NP_TYPE_OVERRIDES.items() if k in np_n), None)
             if override: result["np_type"], result["np_target_type"] = override
@@ -562,6 +567,18 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
                 else:
                     enemy_debuff = any(str(f.get("funcTargetType", "")).lower() in ("enemy", "enemyall", "enemyfull") for f in funcs)
                     result["np_type"] = "debuff" if enemy_debuff else "support"
+        if not np_n:
+            for region in ("NA", "JP"):
+                try:
+                    r_req = urllib.request.Request(f"https://api.atlasacademy.io/nice/{region}/servant/{servant_id}?lore=true", headers={"User-Agent": "Mozilla/5.0"})
+                    with urllib.request.urlopen(r_req, timeout=8) as r_resp: r_detail = json.loads(r_resp.read().decode("utf-8"))
+                    r_nps = r_detail.get("noblePhantasms") or []
+                    if r_nps:
+                        np_n = _clean_np_name(r_nps[0].get("name")) or _clean_np_name(r_nps[0].get("originalName"))
+                        if np_n: break
+                except Exception: pass
+        if np_n:
+            result["np"] = np_n
     except Exception as e:
         print(f"[FGO API] 詳情失敗 id={servant_id}: {e}", flush=True)
     DETAIL_CACHE[servant_id] = result.copy()
@@ -590,7 +607,7 @@ class PlayerState:
     def __init__(self, pid: str, name: str, sid: str | None, is_ai: bool, data: dict, master: dict, is_duel_mode: bool = False, team: str | None = None, title: str = "", bond_pts: int = 0):
         self.pid, self.name, self.sid, self.is_ai, self.team, self.title = pid, name, sid, is_ai, team, title
         self.servant_class, self.rarity, self.true_name = data["class"], data.get("rarity", 5), data["name"]
-        self.np_name = (data.get("np") or "").strip() or f"{self.servant_class} 固有寶具"
+        self.np_name = _clean_np_name(data.get("np")) or f"{self.servant_class} 固有寶具"
         self.atk_max = int(data.get("atk_max", 10000))
         self.np_type, self.np_target_type = data.get("np_type", "attack"), data.get("np_target_type", "對人寶具")
         self.face_url, self.art_url = data.get("face_url", ""), data.get("art_url", "")
@@ -613,6 +630,7 @@ class PlayerState:
         self.aoko_after_np = False
         self.soujuurou_first_hit_used = False
         self.touko_doll_available = (master["id"] == "touko")
+        self.touko_doll_triggered = False
         self.touko_repaired = False
         self.alive_rounds = 0
 
@@ -791,6 +809,9 @@ class PlayerState:
             "escape_locked": self.escape_locked, "madness_locked_this_turn": self.madness_locked_this_turn,
             "ap": self.ap, "ap_used_map": self.ap_used_map,
             "bond_pts": self.bond_pts, "bond_lv": self.bond_lv,
+            "touko_doll_available": self.touko_doll_available,
+            "touko_doll_triggered": self.touko_doll_triggered,
+            "touko_repaired": self.touko_repaired,
         })
         return d
 
@@ -1308,7 +1329,7 @@ def resolve_group_duel(code: str, d: dict):
 
         for loser, winner in ((b, a), (a, b)):
             if loser.hp <= 0 and loser.alive:
-                if loser.touko_doll_available: loser.touko_doll_available, loser.hp = False, 20; add_log(code, f"🪆 {loser.name}【替身人偶】以 20 HP 存活！", "info")
+                if loser.touko_doll_available: loser.touko_doll_available, loser.touko_doll_triggered, loser.hp = False, True, 20; add_log(code, f"🪆 {loser.name}【替身人偶】以 20 HP 存活！", "info")
                 elif loser.guts_available: loser.guts_available, loser.hp = False, 15; add_log(code, f"🔥 {loser.name}【戰鬥續行】15 HP 存活！", "info")
                 elif loser.pioneer_available: loser.pioneer_available, loser.hp = False, 15; add_log(code, f"🌟 {loser.name}【星之開拓者】15 HP 存活！", "info")
                 elif loser.frag_2004_guts_available: loser.frag_2004_guts_available, loser.hp = False, 10; add_log(code, f"✨ {loser.name} 觸發續行以 10 HP 存活！", "info")
@@ -1360,7 +1381,13 @@ def finish_night_to_day(code: str):
         if st.has_mc("mage_assoc"): st.mp = min(st.max_mp, st.mp + 4)
         if st.has_self_replenish: st.mp = min(st.max_mp, st.mp + 8)
         st.madness_locked_this_turn = (st.has_madness_loss and random.random() < 0.20)
-        if st.location in r["blocked_locations"] or not st.fortified: st.location = None
+        if st.location in r["blocked_locations"]:
+            evac_from = st.location
+            st.fortified = False
+            st.location = None
+            add_log(code, f"💥【陣地崩壞】{st.name} 原先加固的「{evac_from}」因縮圈封鎖，陣地已解除，請重新選擇據點！", "combat")
+        elif not st.fortified:
+            st.location = None
         st.np_buff = st.escaped = st.escape_locked = st.gathered_intel = st.master_active = False; st.night_action = None
         if st.master_cd > 0: st.master_cd -= 1
         if st.is_ai and not st.location: st.location = random.choice(avail)
@@ -1580,6 +1607,9 @@ def on_pick_loc(data):
     if not r or r["phase"] != "day": return
     st = r["states"].get(pid)
     if not st or not st.alive: return
+    if st.location in r["blocked_locations"]:
+        st.fortified = False
+        st.location = None
     if st.fortified and st.location and st.location not in r["blocked_locations"] and loc != st.location:
         return emit("error_msg", {"msg": "陣地加固中無法移動！請點擊目前所在的據點「確認留守」。"})
     st.location = loc; sync_room(code)
@@ -1599,6 +1629,14 @@ def on_master_ap_action(data):
     is_ex = bool(ex_cfg and ex_cfg["id"] == aid)
     if not common_cfg and not is_ex:
         return emit("error_msg", {"msg": "無效的戰術指令。"})
+
+    if aid == "touko_repair":
+        if st.touko_repaired:
+            return emit("error_msg", {"msg": "【備用人偶檢修】每場對局只能購買／使用一次！"})
+        if not st.touko_doll_triggered:
+            return emit("error_msg", {"msg": "【備用人偶檢修】需先觸發被動【替身人偶】救命後才能購買！"})
+        if st.touko_doll_available:
+            return emit("error_msg", {"msg": "目前【替身人偶】仍在可用狀態，無需檢修。"})
 
     cfg = common_cfg if common_cfg else ex_cfg
     need_ap = cfg["ap"]
@@ -1651,8 +1689,8 @@ def on_master_ap_action(data):
             t.jammed_this_turn = True; t.jam_immune_turns = 1
             msg = f"已干擾 {t.name}（本回合無法夜間偵察或加固）！"
     elif aid == "touko_repair":
-        if st.touko_doll_available or st.touko_repaired: msg = "替身人偶狀態良好或本場已檢修過。"
-        else: st.touko_doll_available = True; st.touko_repaired = True; msg = "已修復 1 次【替身人偶】！"
+        st.touko_doll_available = True; st.touko_repaired = True
+        msg = "已修復 1 次【替身人偶】（本場檢修額度已用罄，無法再次購買）！"
     elif aid == "soujuurou_breath":
         st.hp = min(st.max_hp, st.hp + 10)
         if st.soujuurou_first_hit_used: st.soujuurou_first_hit_used = False; msg = "回復 +10 HP 並重置【山野的直覺】！"
