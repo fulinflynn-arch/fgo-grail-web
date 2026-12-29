@@ -24,7 +24,7 @@
     #np-banner.show { opacity: 1; transform: translateY(0); }
     #np-banner.master-mode { background: linear-gradient(90deg, transparent, rgba(24,42,78,0.92) 20%, rgba(143,108,52,0.92) 50%, rgba(24,42,78,0.92) 80%, transparent); }
     #np-banner .np-sub { font-size: 0.85rem; letter-spacing: 0.2em; color: #ffe9b0; }
-    #np-banner .np-main { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.12em; margin-top: 4px; }
+    #np-banner .np-main { font-size: clamp(1.05rem, 4vw, 1.45rem); font-weight: 700; letter-spacing: 0.08em; margin-top: 4px; word-break: break-word; line-height: 1.35; }
 
     #title-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%), url('/static/title_bg.jpg?v=2') center center / cover no-repeat; transition: opacity 0.45s ease; }
     .title-hud-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 22px; gap: 10px; }
@@ -916,9 +916,9 @@
           <div style="flex:1; min-width:0;">
             <div class="row" style="margin-bottom:6px;">
               ${masterAvatar}
-              <div>
+              <div style="flex:1; min-width:0;">
                 <b style="color:var(--gold-bright); font-size:1.05rem;">${"★".repeat(m.rarity)} ${m.servant_class}・${m.true_name}</b>
-                <div class="small">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div>
+                <div class="small" style="word-break:break-word;">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div>
               </div>
             </div>
             <div class="small" style="line-height:1.6;"><b>固有技能</b>：${skillStr}</div>
