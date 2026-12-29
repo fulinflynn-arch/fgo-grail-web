@@ -76,21 +76,63 @@ def _gen_transfer_code() -> str:
     p2 = "".join(random.choices(string.ascii_uppercase + string.digits, k=4))
     return f"FYK-{p1}-{p2}"
 
-def _compute_title(wins: int, games: int, reveals: int, is_creator: bool = False) -> str:
+ALL_TITLES = [
+    "【見習御主】", "【初陣的御主】", "【魔術協會的常客】", "【時鐘塔的講師】",
+    "【根源的追求者】", "【歷戰的魔術師】", "【冬木的生存者】", "【常勝之王】",
+    "【冠位御主】", "【聖杯的寵兒】", "【秘匿觀測者】", "【冠位情報師】",
+    "【千里眼・EX】", "【梅林的真傳】", "【英靈召喚師】", "【迦勒底的紀錄者】",
+    "【命定的契約者】", CREATOR_TITLE,
+]
+
+def get_unlocked_titles(wins: int, games: int, reveals: int, is_creator: bool = False, dex_cnt: int = 0, bond_cnt: int = 0) -> list[str]:
+    if is_creator:
+        return list(ALL_TITLES)
+    titles = ["【見習御主】"]
+    if games >= 1: titles.append("【初陣的御主】")
+    if games >= 10: titles.append("【魔術協會的常客】")
+    if games >= 25: titles.append("【時鐘塔的講師】")
+    if games >= 50: titles.append("【根源的追求者】")
+    if wins >= 3: titles.append("【歷戰的魔術師】")
+    if wins >= 5: titles.append("【冬木的生存者】")
+    if wins >= 10: titles.append("【常勝之王】")
+    if wins >= 20: titles.append("【冠位御主】")
+    if wins >= 35: titles.append("【聖杯的寵兒】")
+    if reveals >= 5: titles.append("【秘匿觀測者】")
+    if reveals >= 15: titles.append("【冠位情報師】")
+    if reveals >= 30: titles.append("【千里眼・EX】")
+    if reveals >= 50: titles.append("【梅林的真傳】")
+    if dex_cnt >= 10: titles.append("【英靈召喚師】")
+    if dex_cnt >= 30: titles.append("【迦勒底的紀錄者】")
+    if bond_cnt >= 3: titles.append("【命定的契約者】")
+    return titles
+
+def _compute_title(wins: int, games: int, reveals: int, is_creator: bool = False, dex_cnt: int = 0, bond_cnt: int = 0) -> str:
     if is_creator: return CREATOR_TITLE
+    if wins >= 35: return "【聖杯的寵兒】"
+    if wins >= 20: return "【冠位御主】"
+    if reveals >= 50: return "【梅林的真傳】"
     if wins >= 10: return "【常勝之王】"
+    if reveals >= 30: return "【千里眼・EX】"
+    if games >= 50: return "【根源的追求者】"
+    if wins >= 5: return "【冬木的生存者】"
     if reveals >= 15: return "【冠位情報師】"
+    if dex_cnt >= 30: return "【迦勒底的紀錄者】"
+    if games >= 25: return "【時鐘塔的講師】"
     if wins >= 3: return "【歷戰的魔術師】"
+    if reveals >= 5: return "【秘匿觀測者】"
+    if bond_cnt >= 3: return "【命定的契約者】"
+    if dex_cnt >= 10: return "【英靈召喚師】"
+    if games >= 10: return "【魔術協會的常客】"
     if games >= 1: return "【初陣的御主】"
     return "【見習御主】"
 
 MERLIN_PROMPT = """你現在是《Fate/Grand Order》的冠位魔術師「梅林（Merlin）」，也是這場《聖杯戰爭》的監督者。
 【任務目標】
-你正在給玩家「蒐集情報」的謎語線索，用來猜出敵對從者的真名。
+你正在給玩家「情報」的謎語線索，用來猜出敵對從者的真名。
 【風格與硬性要求】
-- 保持梅林優雅、愛看熱鬧、偶爾帶 🌸、✨、🎭 的口吻，但不要寫一堆沒有資訊量的空泛抒情或廢話。
-- 必須針對該從者真實的歷史、神話、傳說或 FGO 設定，明確給出 3 條具體且可推理的線索。
-- 長度控制在 120～200 字，簡潔有力、資訊密度高。
+- 保持梅林優雅、愛看熱鬧、偶爾帶 🌸、✨、🎭 的口吻。
+- 必須針對該從者真實的歷史、神話、傳說或 FGO 設定，只給出「1 條」具體且可推理的謎語線索（絕對不要一次給 2 條或 3 條）。
+- 長度控制在 40～80 字，簡潔有力。
 - 不要使用 **粗體** 符號（純文字顯示）。
 - 絕對不能直接寫出：從者真名、寶具全名。"""
 
@@ -105,6 +147,24 @@ KOTOMINE_PROMPT = """你現在是聖教會的神父「言峰綺禮（Kotomine Ki
 - 冷靜、低沉、充滿哲理與宗教氣息，偶爾說「愉悅吧」。
 - 每次講述從者的歷史／神話宿命時，寫成約 250～400 字的長篇敘事。
 - 不要使用 **粗體** 符號（純文字顯示）。"""
+
+WEATHER_POOL = {
+    "clear": {"name": "晴朗之夜", "desc": "魔力流通穩定，無特殊環境效果。"},
+    "fog":   {"name": "濃霧之夜", "desc": "早/夜偵察易受濃霧干擾（艾梅洛閣下II／領域外生命無視）；Assassin 傷害 +15%。"},
+    "mud":   {"name": "黑泥湧動", "desc": "休整回復減半、全傷 +15%；偵察額外感應目標 HP 區間／是否加固。"},
+    "dry":   {"name": "魔力枯竭", "desc": "寶具消耗 MP +15；早上情報額外 +5 MP，夜偵察可看穿目標 MP。"},
+}
+
+SERVANT_RIVALRIES = [
+    ("阿爾托莉雅", "莫德雷德", "⚔️【父與子】「父王！今日便在此分出勝負吧！」", 10, 10),
+    ("阿爾托莉雅", "吉爾伽美什", "👑【王與王】「雜修，你的劍光倒是有點意思。」", 5, 10),
+    ("吉爾伽美什", "恩奇都", "⛓️【天之鎖的共鳴】「吾友啊，終於能與你盡情一戰了！」", 10, 10),
+    ("衛宮", "吉爾伽美什", "🗡️【贗品與正主】「這裡有足夠的武器嗎，英雄王？」", 10, 5),
+    ("迦爾納", "阿周那", "🔥【宿命的兄弟】「來吧，阿周那！」「……這次不會再遲疑了，迦爾納！」", 10, 10),
+    ("庫・丘林", "斯卡哈", "⚡【師徒的槍鋒】「師父，手下留情啊！」「還差得遠呢，弟子。」", 5, 15),
+    ("諸葛孔明", "司馬懿", "📜【五丈原的餘暉】「沒想到在這裡還能再見到你，仲達。」", 8, 8),
+    ("織田信長", "沖田", "🔥【幕末與戰國】「哇啊啊！又是那個會噴火的傢伙！」", 10, 10),
+]
 
 RELIC_PRICE = 100
 RELIC_POOL = [
@@ -134,7 +194,7 @@ RELIC_POOL = [
     {"id": "dantes_spoon", "name": "伊夫堡的鏽蝕湯匙", "desc": "提高召喚「巖窟王／伯爵」相關從者的機率", "keywords": ["巖窟王", "愛德蒙", "伯爵"]},
     {"id": "tamamo_vitch_card", "name": "阿瓦隆的妖精契約書", "desc": "提高召喚「摩根／妖精騎士」相關從者的機率", "keywords": ["摩根", "巴格斯特", "梅柳齊娜", "巴班・希"]},
     {"id": "arjuna_bowstring", "name": "炎神的弓弦", "desc": "提高召喚「阿周那／印度神話」相關從者的機率", "keywords": ["阿周那", "迦爾納", "羅摩", "迦摩"]},
-    ]
+]
 
 # === 羈絆聖遺物（每件 300 稜鏡：同時提高對應「御主 + 從者」召喚機率） ===
 BOND_RELICS = [
@@ -175,10 +235,10 @@ MYSTIC_CODE_POOL = [
     {"id": "chaldea", "name": "迦勒底制服", "desc": "每回合進入早上自動回復 +5 HP。"},
     {"id": "mage_assoc", "name": "魔術協會制服", "desc": "每回合進入早上回復 +4 MP；休整（Rest）額外回復 +10 MP。"},
     {"id": "arctic", "name": "極地用迦勒底制服", "desc": "所有遭遇戰普攻與攻擊寶具傷害 +10%。"},
-    {"id": "atlas", "name": "阿特拉斯院制服", "desc": "御主主動魔術冷卻上限 -1（最低 1）；每場 1 次受妨害寶具封印或鎖定逃跑時自動解除並回 +10 MP。"},
+    {"id": "atlas", "name": "阿特拉斯院制服", "desc": "御主主動魔術冷卻上限 -1（最低 1）；每場 1 次受控場寶具封印或鎖定逃跑時自動解除並回 +10 MP。"},
     {"id": "plugsuit", "name": "斷片制服（戰鬥服）", "desc": "猜拳克制成功時，倍率由 x1.5 提升為 x1.7。"},
-    {"id": "moon_back", "name": "月之背面的記憶", "desc": "攻擊寶具 +12%；輔助寶具額外 +10 HP；妨害寶具 +5 固定傷並吸取 5 MP。"},
-    {"id": "tropical", "name": "華麗的夏裝（熱帶）", "desc": "遭遇戰逃跑成功率 +15%（上限 85%；受妨害寶具鎖定逃跑時無效）。"},
+    {"id": "moon_back", "name": "月之背面的記憶", "desc": "攻擊寶具 +12%；輔助寶具額外 +10 HP；控場寶具 +5 固定傷並吸取 5 MP。"},
+    {"id": "tropical", "name": "華麗的夏裝（熱帶）", "desc": "遭遇戰逃跑成功率 +15%（上限 85%；受控場寶具鎖定逃跑時無效）。"},
     {"id": "fifth_true", "name": "第五真說要素環境用", "desc": "受到任何攻擊的傷害固定 -5（最低扣 1）；每場 1 次免疫御主主動技的固定傷害。"},
     {"id": "new_year", "name": "新年禮服", "desc": "蒐集情報額外 +5 MP，真名看破猜錯反噬 -5 HP。"},
     {"id": "royal_brand", "name": "王室品牌", "desc": "開局最大 MP 上限 +10，遭遇戰基礎傷害 +8。"},
@@ -193,7 +253,7 @@ MASTER_POOL = [
     {"id": "illya", "name": "伊莉雅絲菲爾", "series": "Fate/stay night", "img": "/static/masters/illya.png", "passive_name": "愛因茲貝倫的魔術迴路", "passive_desc": "最大 MP 上限額外 +10；休整（Rest）時額外回復 +8 MP。", "active_name": "銀絲的束縛", "active_desc": "消耗 10 MP，本回合遭遇戰使對手無法解放寶具（封印 1 回合），並讓自身減傷 25%。", "cd": 3},
     {"id": "kayneth", "name": "肯尼斯", "series": "Fate/Zero", "img": "/static/masters/kayneth.png", "passive_name": "月靈髓液的戒備", "passive_desc": "處於「已加固陣地」時，遭遇戰受到攻擊有 25% 機率反彈 10 點固定傷害給對手。", "active_name": "月靈髓液・自動防禦", "active_desc": "下一場遭遇戰減傷 60%。", "cd": 3},
     {"id": "kariya", "name": "間桐雁夜", "series": "Fate/Zero", "img": "/static/masters/kariya.png", "passive_name": "以命換魔", "passive_desc": "解放寶具消耗 MP 減少 15。", "active_name": "血肉代償", "active_desc": "自損 12 HP，獲 +25 MP 與本回合攻擊 +25%。", "cd": 2},
-    {"id": "sakura", "name": "間桐櫻", "series": "Fate/stay night", "img": "/static/masters/sakura.png", "passive_name": "黑聖杯的餘波", "passive_desc": "造成傷害時額外吸取對手 5 MP 並回 5 HP。", "active_name": "影之吞噬", "active_desc": "命中後額外扣除對手 20 MP 並封印其下回合寶具。", "cd": 3},
+    {"id": "sakura", "name": "間桐櫻", "series": "Fate/stay night", "img": "/static/masters/sakura.png", "passive_name": "黑聖杯的餘波", "passive_desc": "造成傷害時額外吸取對手 5 MP 並回 5 HP。", "active_name": "影之吞噬", "active_desc": "命中後額外吸取對手 20 MP 並封印其下回合寶具。", "cd": 3},
     {"id": "bazett", "name": "巴澤特", "series": "Fate/hollow ataraxia", "img": "/static/masters/bazett.png", "passive_name": "傳承保菌者", "passive_desc": "選擇「反擊」獲勝或平手時傷害 +30%。", "active_name": "逆光劍（Fragarach）", "active_desc": "對手解放攻擊寶具時反制造成 35 固定傷害。", "cd": 4},
     {"id": "kirei", "name": "言峰綺禮", "series": "Fate/stay night", "img": "/static/masters/kirei.png", "passive_name": "愉悅的監督者", "passive_desc": "教會聊天回復翻倍，真名看破動搖傷害 +10。", "active_name": "黑鍵・八極拳", "active_desc": "本回合遭遇戰額外造成 +20 固定傷害。", "cd": 3},
     {"id": "sisigou", "name": "獅子劫界離", "series": "Fate/Apocrypha", "img": "/static/masters/sisigou.png", "passive_name": "死靈魔術師", "passive_desc": "【多人局】淘汰對手時回復 +20 HP / +20 MP。\n【單挑局】進入白晝時自動獲得對手 1 條輕量情報，且真名看破猜錯反噬降至 8 HP。", "active_name": "死靈・散彈爆破", "active_desc": "追加 +20 傷害並震碎對方加固陣地。", "cd": 3},
@@ -203,7 +263,7 @@ MASTER_POOL = [
     {"id": "wodime", "name": "基什塔利亞・沃戴姆", "series": "Fate/Grand Order", "img": "/static/masters/wodime.png", "passive_name": "天體科領隊", "passive_desc": "夜間偵察無視 Assassin 氣息遮斷。", "active_name": "流星一條", "active_desc": "本回合遭遇戰追加 +30 固定傷害。", "cd": 4},
     {"id": "hakuno", "name": "岸波白野", "series": "Fate/EXTRA", "img": "/static/masters/hakuno.png", "passive_name": "月之解析", "passive_desc": "遭遇戰後自動解析對手 MP 與千里眼/陣地作成。", "active_name": "禮裝切換・緊急迴避", "active_desc": "本回合遭遇戰減傷 50%。", "cd": 3},
     {"id": "flat", "name": "弗拉特・埃斯卡爾朵斯", "series": "Fate/strange Fake", "img": "/static/masters/flat.png", "passive_name": "規則外天才", "passive_desc": "情報時 30% 機率額外看穿職階或星數。", "active_name": "超規外魔術駭入", "active_desc": "追加 +15 傷害並有 50% 使對手御主 CD+1。", "cd": 3},
-    {"id": "elmelloi2", "name": "艾梅洛閣下II", "series": "事件簿", "img": "/static/masters/elmelloi2.png", "passive_name": "剝離與解構", "passive_desc": "情報無視隱蔽；真名看破 +10 傷，失敗只扣 10 HP。", "active_name": "真名解析", "active_desc": "解析 1 位隨機存活對手並回復 +15 MP。", "cd": 4},
+    {"id": "elmelloi2", "name": "艾梅洛閣下II", "series": "事件簿", "img": "/static/masters/elmelloi2.png", "passive_name": "剝離與解構", "passive_desc": "情報無視隱蔽與濃霧；真名看破 +10 傷，失敗只扣 10 HP。", "active_name": "真名解析", "active_desc": "解析 1 位隨機存活對手並回復 +15 MP。", "cd": 4},
     {"id": "gil_master", "name": "吉爾伽美什〔賢王〕", "series": "Fate/Grand Order", "img": "/static/masters/gil_master.png", "passive_name": "烏魯克的財庫", "passive_desc": "最大魔力上限額外 +30 MP；且對局結算時額外獲得 +15 魔力稜鏡。", "active_name": "全知全能之星", "active_desc": "立即回復 +15 MP；本回合遭遇戰強制猜拳克制成功（x1.5，斷片制服為 x1.7），並追加 +15 固定傷害。", "cd": 4},
 ]
 
@@ -272,6 +332,10 @@ NP_TYPE_OVERRIDES = {
     "阿瓦隆": ("support", "結界寶具"), "遠離塵世的理想鄉": ("support", "結界寶具"),
     "王財": ("attack", "對人寶具"), "天地乖離開闢之星": ("attack", "對界寶具"),
     "誓約勝利之劍": ("attack", "對城寶具"),
+    # === 控場型寶具 ===
+    "石兵八陣": ("debuff", "對軍寶具"),
+    "天之鎖": ("debuff", "對人寶具"),
+    "無垢識・空之境界": ("debuff", "對人寶具"),
 }
 
 def _classify_np_target(raw_type: str) -> str:
@@ -348,6 +412,9 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         "has_swift": False, "has_faith_prot": False, "has_dragon": False,
         "has_high_mr": False, "has_tactics": False, "has_iron_will": False,
         "has_madness_loss": False, "has_fragile": False,
+        # 官方原設定詞條
+        "has_oblivion": False, "has_self_replenish": False, "has_outer_realm": False,
+        "has_beast_auth": False, "has_sabotage": False,
     }
     try:
         req = urllib.request.Request(f"https://api.atlasacademy.io/nice/TW/servant/{servant_id}?lore=true", headers={"User-Agent": "Mozilla/5.0"})
@@ -379,13 +446,17 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         all_skill_names = " | ".join(skill_title_list + passive_title_list)
         result["skill_names"] = list(dict.fromkeys(skill_title_list))[:3]
         for kw, field in [
-            ("千里眼", "has_clairvoyance"), ("陣地作成", "has_territory"),
+            ("千里眼", "has_clairvoyance"), ("妖精眼", "has_clairvoyance"),
+            ("陣地作成", "has_territory"),
             ("皇帝特權", "has_imperial_privilege"), ("心眼", "has_mind_eye"),
             ("直感", "has_instinct"), ("勇猛", "has_bravery"),
             ("天性的肉體", "has_natural_body"), ("黃金律", "has_golden_rule"),
             ("星之開拓者", "has_pioneer"), ("無辜的怪物", "has_innocent_monster"),
             ("情報抹消", "has_info_erasure"), ("神性", "has_divinity"),
             ("信仰的加護", "has_faith_prot"), ("軍略", "has_tactics"),
+            ("忘卻補正", "has_oblivion"), ("自我回復", "has_self_replenish"),
+            ("領域外生命", "has_outer_realm"), ("獸之權能", "has_beast_auth"),
+            ("破壞工作", "has_sabotage"),
         ]:
             if kw in all_skill_names: result[field] = True
         if "高速神言" in all_skill_names or "高速詠唱" in all_skill_names: result["has_high_speed_incantation"] = True
@@ -409,10 +480,8 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
                 funcs = np0.get("functions") or []
                 if any("damage" in str(f.get("funcType", "")).lower() for f in funcs): result["np_type"] = "attack"
                 else:
-                    self_or_ally = any(str(f.get("funcTargetType", "")).lower() in ("self", "ptall", "ptone", "ptother", "ptfull") for f in funcs)
                     enemy_debuff = any(str(f.get("funcTargetType", "")).lower() in ("enemy", "enemyall", "enemyfull") for f in funcs)
-                    if self_or_ally and not (enemy_debuff and "support" not in rt.lower()): result["np_type"] = "support"
-                    elif enemy_debuff: result["np_type"] = "debuff"
+                    if enemy_debuff: result["np_type"] = "debuff"
                     else: result["np_type"] = "support"
     except Exception as e:
         print(f"[FGO API] 詳情失敗 id={servant_id}: {e}", flush=True)
@@ -475,6 +544,13 @@ class PlayerState:
         self.has_iron_will = bool(data.get("has_iron_will", False))
         self.has_madness_loss = bool(data.get("has_madness_loss", False))
         self.has_fragile = bool(data.get("has_fragile", False))
+        # 官方原設定詞條
+        self.has_oblivion = bool(data.get("has_oblivion", False))
+        self.has_self_replenish = bool(data.get("has_self_replenish", False))
+        self.has_outer_realm = bool(data.get("has_outer_realm", False))
+        self.has_beast_auth = bool(data.get("has_beast_auth", False))
+        self.has_sabotage = bool(data.get("has_sabotage", False))
+        self.imperial_used = False
 
         arrogant_names = ["奧斯曼狄斯", "伊斯坎達爾", "摩根", "貞德〔Alter〕", "尼祿", "卡利古拉", "伊凡雷帝"]
         self.has_kings_contempt = ("吉爾伽美什" in self.true_name)
@@ -536,17 +612,19 @@ class PlayerState:
 
     def has_mc(self, mid: str) -> bool: return bool(self.mystic_code and self.mystic_code["id"] == mid)
     def eff_escape_rate(self) -> float: return min(0.85, max(0.05, self.escape_rate + self.luck_esc + (0.15 if self.has_mc("tropical") else 0.0)))
-    def np_cost(self) -> int:
+    def np_cost(self, weather: str = "clear") -> int:
         base = 45 if self.master["id"] == "kariya" else 60
         base -= (15 if self.has_high_speed_incantation else 0)
         base -= (5 if self.has_mc("frag_2004") else 0)
+        if self.has_imperial_privilege and not self.imperial_used: base -= 10
+        if weather == "dry": base += 15
         return max(25, base)
 
     def special_skills(self) -> list[str]:
         desc_map = [
-            ("has_clairvoyance", "千里眼（無視猜拳克制不利）"),
+            ("has_clairvoyance", "千里眼／妖精眼（無視猜拳不利、情報看穿 MP）"),
             ("has_territory", "陣地作成（加固減傷65%、加固+5MP、破陣反震10傷）"),
-            ("has_imperial_privilege", "皇帝特權（綜合能力強化）"),
+            ("has_imperial_privilege", "皇帝特權（第1次寶具消耗MP-10）"),
             ("has_mind_eye", "心眼（迴避與反制補正）"),
             ("has_instinct", "直感（暴擊率+15%）"),
             ("has_bravery", "勇猛（強攻傷害+10%）"),
@@ -556,7 +634,7 @@ class PlayerState:
             ("has_pioneer", "星之開拓者（每場1次HP歸零以15HP存活）"),
             ("has_innocent_monster", "無辜的怪物（傷害+8%、敵方猜錯反噬+5HP）"),
             ("has_info_erasure", "情報抹消（干擾敵方情報蒐集）"),
-            ("has_divinity", "神性（受妨害寶具封印2回合）"),
+            ("has_divinity", "神性（受控場寶具封印2回合）"),
             ("has_swift", "神速（逃跑+15%、突襲獲勝傷害+10%）"),
             ("has_faith_prot", "信仰的加護（每回合回+6HP、受看破傷害-8）"),
             ("has_dragon", "龍種（傷害+8%、HP上限+15）"),
@@ -565,6 +643,11 @@ class PlayerState:
             ("has_iron_will", "鋼鐵意志（HP<40%減傷15%、休整回HP+10）"),
             ("has_madness_loss", "狂氣失控（debuff：每回合20%無法反擊與逃跑）"),
             ("has_fragile", "脆弱（debuff：耐久D/E，受強攻與攻擊寶具傷+8%）"),
+            ("has_oblivion", "忘卻補正（受擊額外回+5MP）"),
+            ("has_self_replenish", "自我回復・魔力（每回合白晝額外回+8MP）"),
+            ("has_outer_realm", "領域外生命（免疫濃霧與黑泥負面減益）"),
+            ("has_beast_auth", "獸之權能（攻擊固定+5傷）"),
+            ("has_sabotage", "破壞工作（攻擊無視對手加固陣地）"),
         ]
         res = [lbl for attr, lbl in desc_map if getattr(self, attr)]
         if self.special_saint_graph == "grand":
@@ -577,16 +660,48 @@ class PlayerState:
             res.append("王之蔑視（debuff：禁用寶具；教會決戰、存活≤2人或自身HP<35%時解封）")
         return res
 
-    def to_public(self) -> dict:
-        return {"pid": self.pid, "name": self.name, "title": self.title, "team": self.team, "is_ai": self.is_ai, "master_name": self.master["name"], "master_img": self.master.get("img", ""), "mc_name": self.mystic_code["name"] if self.mystic_code else None, "hp": self.hp, "max_hp": self.max_hp, "mp": self.mp, "max_mp": self.max_mp, "seals": self.command_seals, "alive": self.alive, "fortified": self.fortified, "revealed": self.revealed, "servant_class": self.servant_class if (self.revealed or not self.alive) else None, "rarity": self.rarity if (self.revealed or not self.alive) else None, "true_name": self.true_name if (self.revealed or not self.alive) else None, "face_url": self.face_url if (self.revealed or not self.alive) else ""}
+    def to_public(self, viewer_pid: str | None = None, can_see_stats: bool = True) -> dict:
+        show_stats = can_see_stats or (self.pid == viewer_pid) or not self.alive
+        return {
+            "pid": self.pid, "name": self.name, "title": self.title, "team": self.team, "is_ai": self.is_ai,
+            "master_name": self.master["name"], "master_img": self.master.get("img", ""),
+            "mc_name": self.mystic_code["name"] if self.mystic_code else None,
+            "hp": self.hp if show_stats else None, "max_hp": self.max_hp if show_stats else None,
+            "mp": self.mp if show_stats else None, "max_mp": self.max_mp if show_stats else None,
+            "seals": self.command_seals, "alive": self.alive, "fortified": self.fortified,
+            "revealed": self.revealed,
+            "servant_class": self.servant_class if (self.revealed or not self.alive) else None,
+            "rarity": self.rarity if (self.revealed or not self.alive) else None,
+            "true_name": self.true_name if (self.revealed or not self.alive) else None,
+            "face_url": self.face_url if (self.revealed or not self.alive) else "",
+        }
 
-    def to_private(self) -> dict:
-        d = self.to_public()
-        d.update({"servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name, "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type, "np_cost": self.np_cost(), "atk_max": self.atk_max, "atk_mult": self.atk_mult, "face_url": self.face_url, "art_url": self.art_url, "str_rank": self.str_rank, "end_rank": self.end_rank, "agi_rank": self.agi_rank, "mana_rank": self.mana_rank, "luck": self.luck, "np_rank": self.np_rank, "luck_crit": int(self.luck_crit * 100), "luck_esc": int(self.luck_esc * 100), "escape_rate": int(self.eff_escape_rate() * 100), "luck_debuff_mod": self.luck_debuff_mod, "passive_name": self.passive_name, "skill_names": self.skill_names, "special_skills": self.special_skills(), "master": self.master, "master_cd": self.master_cd, "master_active": self.master_active, "mystic_choices": self.mystic_choices, "mystic_code": self.mystic_code, "location": self.location, "gathered_intel": self.gathered_intel, "night_action": self.night_action, "np_sealed_turns": self.np_sealed_turns, "escape_locked": self.escape_locked, "madness_locked_this_turn": self.madness_locked_this_turn})
+    def to_private(self, weather: str = "clear") -> dict:
+        d = self.to_public(viewer_pid=self.pid, can_see_stats=True)
+        d.update({
+            "servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name,
+            "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type,
+            "np_cost": self.np_cost(weather), "atk_max": self.atk_max, "atk_mult": self.atk_mult,
+            "face_url": self.face_url, "art_url": self.art_url,
+            "str_rank": self.str_rank, "end_rank": self.end_rank, "agi_rank": self.agi_rank,
+            "mana_rank": self.mana_rank, "luck": self.luck, "np_rank": self.np_rank,
+            "luck_crit": int(self.luck_crit * 100), "luck_esc": int(self.luck_esc * 100),
+            "escape_rate": int(self.eff_escape_rate() * 100), "luck_debuff_mod": self.luck_debuff_mod,
+            "passive_name": self.passive_name, "skill_names": self.skill_names,
+            "special_skills": self.special_skills(), "master": self.master,
+            "master_cd": self.master_cd, "master_active": self.master_active,
+            "mystic_choices": self.mystic_choices, "mystic_code": self.mystic_code,
+            "location": self.location, "gathered_intel": self.gathered_intel,
+            "night_action": self.night_action, "np_sealed_turns": self.np_sealed_turns,
+            "escape_locked": self.escape_locked, "madness_locked_this_turn": self.madness_locked_this_turn,
+        })
         return d
 
 ROOMS: dict[str, dict] = {}
 SID_TO_ROOM: dict[str, tuple[str, str]] = {}
+
+def _are_allied(r: dict, pid1: str, pid2: str) -> bool:
+    return any(set(al["pids"]) == {pid1, pid2} and al["until_round"] >= r["round_num"] for al in r.get("alliances", []))
 
 def gen_code() -> str:
     while True:
@@ -609,23 +724,38 @@ def add_log(code: str, text: str, kind: str = "info"):
 def sync_room(code: str):
     r = ROOMS.get(code)
     if not r: return
-    players_pub = [st.to_public() for st in r["states"].values()]
     locs, church_name = get_room_locs(r)
     avail_locs = [l for l in locs if l not in r["blocked_locations"]]
     church_safe = not (len(avail_locs) == 1 and avail_locs[0] == church_name)
-    state_common = {"code": code, "mode": r.get("mode", "ffa"), "max_players": r.get("max_players", 7), "church_name": church_name, "host_pid": r["host_pid"], "started": r["started"], "phase": r["phase"], "round_num": r["round_num"], "members": [{"pid": m["pid"], "name": m["name"], "title": m.get("title", ""), "is_ai": m["is_ai"], "team": m.get("team")} for m in r["members"]], "players": players_pub, "avail_locs": avail_locs, "blocked_locs": sorted(r["blocked_locations"]), "church_safe": church_safe, "logs": r["logs"][-25:], "chats": r.get("chats", [])[-40:]}
+    w_key = r.get("weather", "clear")
+    w_info = WEATHER_POOL.get(w_key, WEATHER_POOL["clear"])
+    state_common = {
+        "code": code, "mode": r.get("mode", "ffa"), "max_players": r.get("max_players", 7),
+        "church_name": church_name, "host_pid": r["host_pid"], "started": r["started"],
+        "phase": r["phase"], "round_num": r["round_num"],
+        "weather": w_key, "weather_name": w_info["name"], "weather_desc": w_info["desc"],
+        "alliances": r.get("alliances", []),
+        "members": [{"pid": m["pid"], "name": m["name"], "title": m.get("title", ""), "is_ai": m["is_ai"], "team": m.get("team")} for m in r["members"]],
+        "avail_locs": avail_locs, "blocked_locs": sorted(r["blocked_locations"]),
+        "church_safe": church_safe, "logs": r["logs"][-25:], "chats": r.get("chats", [])[-40:]
+    }
     for m in r["members"]:
-        if m["sid"]:
-            me = r["states"][m["pid"]].to_private() if m["pid"] in r["states"] else None
-            duel_info = None
-            for d in r["duels"]:
-                if m["pid"] in d["pids"] and not d["resolved"]:
-                    me_st = r["states"][m["pid"]]
-                    opps = [{"pid": r["states"][oid].pid, "name": r["states"][oid].name, "hp": r["states"][oid].hp, "mp": r["states"][oid].mp} for oid in d["pids"] if oid != m["pid"] and r["states"][oid].alive and (me_st.team is None or r["states"][oid].team != me_st.team)]
-                    if opps:
-                        opp0 = opps[0]
-                        duel_info = {"id": d["id"], "loc": d["loc"], "opp_name": "、".join(o["name"] for o in opps), "opp_hp": opp0["hp"], "opp_mp": opp0["mp"], "opponents": opps, "picked": m["pid"] in d["choices"], "sudden_death": bool(d.get("sudden_death", False))}
-            socketio.emit("room_state", {**state_common, "me": me, "duel": duel_info}, to=m["sid"])
+        if not m["sid"]: continue
+        pid = m["pid"]
+        viewer = r["states"].get(pid)
+        players_pub = []
+        for st in r["states"].values():
+            is_ally = bool(viewer and ((viewer.team is not None and st.team == viewer.team) or _are_allied(r, pid, st.pid)))
+            players_pub.append(st.to_public(viewer_pid=pid, can_see_stats=is_ally))
+        me = viewer.to_private(w_key) if viewer else None
+        duel_info = None
+        for d in r["duels"]:
+            if pid in d["pids"] and not d["resolved"] and viewer:
+                opps = [{"pid": r["states"][oid].pid, "name": r["states"][oid].name, "hp": None, "mp": None} for oid in d["pids"] if oid != pid and r["states"][oid].alive and (viewer.team is None or r["states"][oid].team != viewer.team)]
+                if opps:
+                    opp0 = opps[0]
+                    duel_info = {"id": d["id"], "loc": d["loc"], "opp_name": "、".join(o["name"] for o in opps), "opp_hp": opp0["hp"], "opp_mp": opp0["mp"], "opponents": opps, "picked": pid in d["choices"], "sudden_death": bool(d.get("sudden_death", False))}
+        socketio.emit("room_state", {**state_common, "players": players_pub, "me": me, "duel": duel_info}, to=m["sid"])
 
 def _kings_contempt_unlocked(r: dict, st: PlayerState) -> bool:
     locs, church_name = get_room_locs(r)
@@ -724,8 +854,8 @@ def maybe_resolve_night(code: str):
 
 def resolve_night(code: str):
     r = ROOMS[code]; locs, church_name = get_room_locs(r)
-    avail = [l for l in locs if l not in r["blocked_locations"]] or [church_name]
-    church_safe = not (len(avail) == 1 and avail[0] == church_name)
+    weather = r.get("weather", "clear")
+    church_safe = not (len([l for l in locs if l not in r["blocked_locations"]]) == 1 and church_name not in r["blocked_locations"])
     loc_map: dict[str, list[PlayerState]] = {}
     for st in r["states"].values():
         if not st.alive: continue
@@ -748,7 +878,7 @@ def resolve_night(code: str):
 
     for loc, fs in loc_map.items():
         for sab in [p for p in fs if p.night_action == "sabotage"]:
-            targets = [p for p in fs if p.pid != sab.pid and p.fortified and (sab.team is None or p.team != sab.team)]
+            targets = [p for p in fs if p.pid != sab.pid and p.fortified and (sab.team is None or p.team != sab.team) and not _are_allied(r, sab.pid, p.pid)]
             for tgt in targets:
                 tgt.fortified = False; tgt.hp = max(0, tgt.hp - 15); sab.dmg_dealt += 15
                 add_log(code, f"🔨 {sab.name} 震碎 {tgt.name} 的防禦造成 15 傷！", "combat")
@@ -765,11 +895,20 @@ def resolve_night(code: str):
     for loc, fs in loc_map.items():
         fs = [p for p in fs if p.alive]
         if not fs: continue
-        encountered = len(set((p.team if p.team is not None else p.pid) for p in fs)) >= 2
+        # 檢查是否存在非同盟／非隊友的敵對關係
+        encountered = False
+        for i in range(len(fs)):
+            for j in range(i + 1, len(fs)):
+                if (fs[i].team is None or fs[i].team != fs[j].team) and not _are_allied(r, fs[i].pid, fs[j].pid):
+                    encountered = True; break
+            if encountered: break
+
         for s in fs:
             if s.night_action == "rest":
                 base_hg = 15 + (5 if s.servant_class == "Archer" else 0) + (5 if s.master["id"] == "ritsuka" else 0) + (10 if s.master["id"] == "darnic" and s.hp < s.max_hp * 0.5 else 0) + (10 if s.has_iron_will else 0)
                 base_mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0) + (8 if s.master["id"] == "illya" else 0) + (10 if s.has_mc("mage_assoc") else 0)
+                if weather == "mud" and not s.has_outer_realm:
+                    base_hg //= 2; base_mg //= 2
                 hg, mg = (base_hg // 2, base_mg // 2) if encountered else (base_hg, base_mg)
                 s.hp = min(s.max_hp, s.hp + hg); s.mp = min(s.max_mp, s.mp + mg)
                 add_log(code, f"😴 {s.name} 在 {loc} 休整（+{hg} HP / +{mg} MP）。", "combat" if encountered else "info")
@@ -779,20 +918,35 @@ def resolve_night(code: str):
             if s.escaped and not s.escape_locked: add_log(code, f"💨 {loc}：{s.name} 發動令咒強制撤離！", "info")
             elif (not s.escape_locked) and s.night_action == "flee" and random.random() < s.eff_escape_rate(): add_log(code, f"🏃 {loc}：{s.name} 提前逃脫！", "info")
             else: active_fs.append(s)
-        if len(set((p.team if p.team is not None else p.pid) for p in active_fs)) >= 2:
-            duels.append({"id": gen_code(), "loc": loc, "pids": [p.pid for p in active_fs], "choices": {}, "targets": {}, "resolved": False, "sudden_death": False})
+        if len(active_fs) >= 2:
+            has_hostile = any((active_fs[i].team is None or active_fs[i].team != active_fs[j].team) and not _are_allied(r, active_fs[i].pid, active_fs[j].pid) for i in range(len(active_fs)) for j in range(i + 1, len(active_fs)))
+            if has_hostile:
+                duels.append({"id": gen_code(), "loc": loc, "pids": [p.pid for p in active_fs], "choices": {}, "targets": {}, "resolved": False, "sudden_death": False, "rivalry_bonus": {}})
 
     r["duels"] = duels; r["quiet_night"] = (len(duels) == 0)
     if duels:
         r["phase"] = "combat"
         for d in duels:
             add_log(code, f"⚔️ {d['loc']} 爆發戰鬥：{'、'.join(r['states'][pid].name for pid in d['pids'])}！", "combat")
+            # 觸發敵對從者宿命彩蛋
+            for i in range(len(d["pids"])):
+                for j in range(i + 1, len(d["pids"])):
+                    sa, sb = r["states"][d["pids"][i]], r["states"][d["pids"][j]]
+                    for kw_a, kw_b, r_msg, ba, bb in SERVANT_RIVALRIES:
+                        if kw_a in sa.true_name and kw_b in sb.true_name:
+                            d["rivalry_bonus"][sa.pid] = d["rivalry_bonus"].get(sa.pid, 0) + ba
+                            d["rivalry_bonus"][sb.pid] = d["rivalry_bonus"].get(sb.pid, 0) + bb
+                            add_log(code, r_msg, "win")
+                        elif kw_b in sa.true_name and kw_a in sb.true_name:
+                            d["rivalry_bonus"][sa.pid] = d["rivalry_bonus"].get(sa.pid, 0) + bb
+                            d["rivalry_bonus"][sb.pid] = d["rivalry_bonus"].get(sb.pid, 0) + ba
+                            add_log(code, r_msg, "win")
             for pid in d["pids"]:
                 p = r["states"][pid]
                 if p.is_ai:
-                    opps = [r["states"][oid] for oid in d["pids"] if oid != pid and r["states"][oid].alive and (p.team is None or r["states"][oid].team != p.team)]
+                    opps = [r["states"][oid] for oid in d["pids"] if oid != pid and r["states"][oid].alive and (p.team is None or r["states"][oid].team != p.team) and not _are_allied(r, pid, oid)]
                     if opps: d["targets"][pid] = random.choice(opps).pid
-                    can_np = (p.mp >= p.np_cost() and p.np_sealed_turns == 0 and (not p.has_kings_contempt or _kings_contempt_unlocked(r, p)))
+                    can_np = (p.mp >= p.np_cost(weather) and p.np_sealed_turns == 0 and (not p.has_kings_contempt or _kings_contempt_unlocked(r, p)))
                     d["choices"][pid] = "np" if (can_np and random.random() < 0.45) else random.choice(["strike", "counter", "ambush"])
         sync_room(code); maybe_resolve_duels(code)
     else: finish_night_to_day(code)
@@ -807,11 +961,13 @@ def maybe_resolve_duels(code: str):
     else: sync_room(code)
 
 def resolve_group_duel(code: str, d: dict):
-    r = ROOMS[code]; alive_pids = [pid for pid in d["pids"] if r["states"][pid].alive]; fled_pids = set()
+    r = ROOMS[code]
+    weather = r.get("weather", "clear")
+    alive_pids = [pid for pid in d["pids"] if r["states"][pid].alive]; fled_pids = set()
     for pid in alive_pids:
         if d["choices"].get(pid) == "flee":
             st = r["states"][pid]
-            if st.escape_locked: add_log(code, f"🔒 {st.name} 受到妨害寶具壓制，無法撤退！", "combat")
+            if st.escape_locked: add_log(code, f"🔒 {st.name} 受到控場寶具壓制，無法撤退！", "combat")
             elif st.escaped or (st.master["id"] == "kiritsugu" and st.master_active) or random.random() < st.eff_escape_rate():
                 fled_pids.add(pid); add_log(code, f"💨 {st.name} 成功撤退！", "phase")
             else: add_log(code, f"⚠️ {st.name} 撤退失敗！", "combat")
@@ -838,17 +994,21 @@ def resolve_group_duel(code: str, d: dict):
     for pid in active_pids:
         st = r["states"][pid]; mv = d["choices"].get(pid, "strike")
         if mv == "np":
-            st.mp = max(0, st.mp - st.np_cost())
+            st.mp = max(0, st.mp - st.np_cost(weather))
+            st.imperial_used = True
             room_broadcast(code, "np_banner", {"name": st.name, "np_name": st.np_name, "np_type": st.np_type})
             room_broadcast(code, "sfx", {"kind": "np"})
             if st.np_type == "support":
-                heal = 35 + (10 if st.has_mc("moon_back") else 0)
-                st.hp = min(st.max_hp, st.hp + heal); support_dr_pids.add(pid)
-                if st.support_sudden_used < 2:
-                    st.support_sudden_used += 1; trigger_sudden_death = True
-                    add_log(code, f"✨【輔助寶具】{st.name} 解放《{st.np_name}》，減傷 70% 並回 +{heal} HP！強制突襲（{st.support_sudden_used}/2）！", "win")
-                else:
-                    add_log(code, f"✨【輔助寶具】{st.name} 解放《{st.np_name}》，減傷 70% 並回 +{heal} HP。", "win")
+                heal = 25 + (10 if st.has_mc("moon_back") else 0)
+                st.hp = min(st.max_hp, st.hp + heal)
+                support_dr_pids.add(pid)
+                st.np_buff = True
+                opps_sup = [r["states"][oid] for oid in active_pids if oid != pid and r["states"][oid].alive and (st.team is None or r["states"][oid].team != st.team)]
+                sup_dmg = int(20 * st.np_rank_mult)
+                for o in opps_sup:
+                    o.hp = max(0, o.hp - sup_dmg)
+                    st.dmg_dealt += sup_dmg
+                add_log(code, f"✨【輔助寶具】{st.name} 解放《{st.np_name}》，回 +{heal} HP、減傷 50%，並震傷敵方 {sup_dmg} 固定傷（獲得下次傷害強化）！", "win")
         elif mv != "flee": st.mp = max(0, st.mp - 5)
 
     ordered_pids = sorted(active_pids, key=lambda pid: 0 if (d["choices"].get(pid) == "np" and r["states"][pid].np_type == "debuff") else 1)
@@ -868,26 +1028,32 @@ def resolve_group_duel(code: str, d: dict):
             add_log(code, f"🗡️【逆光劍】{a.name} 反制 {b.name} 的攻擊寶具，造成 35 固定傷！", "combat")
 
         if ma == "np" and a.np_type == "debuff":
+            # 控場型寶具（方案 A，無額外 +15 固定傷）
             da = max(18, calc_raw_dmg(a, "np"))
             if r.get("mana_surge"): da = int(da * 1.2)
+            if weather == "mud": da = int(da * 1.15)
             if a.has_arrogance and r["round_num"] < 10: da = int(da * 0.95)
-            if b.pid in support_dr_pids: da = max(10, int(da * 0.30))
+            if b.pid in support_dr_pids: da = max(10, int(da * 0.50))
             b.hp = max(0, b.hp - da); a.dmg_dealt += da
             if a.has_mc("moon_back"):
                 drained = min(5, b.mp); b.mp -= drained; a.mp = min(a.max_mp, a.mp + drained)
+
+            msg = f"🟣【控場寶具先手】{a.name} 解放《{a.np_name}》，對 {b.name} 造成 {da} 傷！"
+            if mb == "np":
+                d["choices"][b.pid] = "counter"
+                msg += "（⚡ 打斷對手寶具詠唱，不退還 MP！）"
+
             blocked_debuff = False
             if b.atlas_cleanse_available:
                 b.atlas_cleanse_available = False; b.mp = min(b.max_mp, b.mp + 10); blocked_debuff = True
-                add_log(code, f"🛡️ {b.name} 觸發【阿特拉斯院制服】，解除負面狀態並回 +10 MP！", "info")
+                add_log(code, f"🛡️ {b.name} 觸發【阿特拉斯院制服】，解除控場封印與鎖逃並回 +10 MP！", "info")
             elif b.has_high_mr and random.random() < 0.25:
                 blocked_debuff = True; add_log(code, f"✨ {b.name} 的【對魔力・極】彈開逃跑鎖定！", "info")
-            if not blocked_debuff: b.escape_locked = True; b.escaped = False
-            msg = f"🟣【妨害寶具先手】{a.name} 解放《{a.np_name}》，對 {b.name} 造成 {da} 傷！"
-            if b.has_divinity and not blocked_debuff: b.np_sealed_turns = max(b.np_sealed_turns, 2); msg += "（神性：封印2回合）"
-            if mb == "np":
-                d["choices"][b.pid] = "counter"
-                if not b.has_divinity:
-                    refund = b.np_cost() // 2; b.mp = min(b.max_mp, b.mp + refund); msg += f"（退還 MP +{refund}）"
+            if not blocked_debuff:
+                b.escape_locked = True; b.escaped = False
+                seal_turns = 2 if b.has_divinity else 1
+                b.np_sealed_turns = max(b.np_sealed_turns, seal_turns)
+                msg += f"（🔒 鎖定逃跑＋🚫 寶具封印 {seal_turns} 回合）"
             add_log(code, msg, "combat")
         else:
             da = calc_raw_dmg(a, ma)
@@ -904,9 +1070,14 @@ def resolve_group_duel(code: str, d: dict):
                 if ma == "np" and chosen_pid == b.pid: da += 10
             if a.np_buff: da *= 2
             if da > 0 and r.get("mana_surge"): da = int(da * 1.2)
+            if da > 0 and weather == "fog" and a.servant_class == "Assassin": da = int(da * 1.15)
+            if da > 0 and weather == "mud": da = int(da * 1.15)
             if da > 0 and a.has_arrogance and r["round_num"] < 10: da = int(da * 0.95)
             if da > 0 and a.master["id"] == "darnic" and a.hp < a.max_hp * 0.5: da = int(da * 1.15)
             if da > 0 and a.servant_class == "Avenger": da = int(da * (1.25 if a.hp < a.max_hp * 0.30 else (1.15 if a.hp < a.max_hp * 0.60 else 1.0)))
+            if da > 0 and a.has_beast_auth: da += 5
+            da += d.get("rivalry_bonus", {}).get(a.pid, 0)
+
             master_flat = 0
             if a.master_active:
                 if a.master["id"] == "rin": master_flat = 25
@@ -923,8 +1094,8 @@ def resolve_group_duel(code: str, d: dict):
                 elif b.has_high_mr: master_flat = max(0, master_flat - 10)
             da += master_flat
             if b.has_fragile and (ma == "strike" or (ma == "np" and a.np_type == "attack")): da = int(da * 1.08)
-            if da > 0 and b.pid in support_dr_pids: da = max(10, int(da * 0.30))
-            if da > 0 and b.fortified: da = max(5, int(da * (0.35 if b.has_territory else 0.50)))
+            if da > 0 and b.pid in support_dr_pids: da = max(10, int(da * 0.50))
+            if da > 0 and b.fortified and not a.has_sabotage: da = max(5, int(da * (0.35 if b.has_territory else 0.50)))
             if da > 0 and b.servant_class == "Ruler": da = max(1, int(da * 0.85))
             if da > 0 and b.servant_class == "Berserker" and not b.berserker_first_hit_taken:
                 b.berserker_first_hit_taken = True; da = max(1, int(da * 0.90))
@@ -939,7 +1110,7 @@ def resolve_group_duel(code: str, d: dict):
             if da > 0 and random.random() < a.luck_crit: da = int(da * 1.3)
             b.hp = max(0, b.hp - da); a.dmg_dealt += da
             la = f"💥 寶具《{a.np_name}》" if ma == "np" else MOVE_LABELS[ma]
-            add_log(code, f"⚔️ {d['loc']}：{a.name}（{la}）對 {b.name} 造成 {da} 傷！（剩餘 HP {b.hp}）", "combat")
+            add_log(code, f"⚔️ {d['loc']}：{a.name}（{la}）對 {b.name} 造成 {da} 傷！", "combat")
 
         if da > 0 and r.get("bounty_pid") == b.pid:
             if not r.get("bounty_claimed_this_round", False):
@@ -949,15 +1120,27 @@ def resolve_group_duel(code: str, d: dict):
             else:
                 a.bounty_prisms += 10; add_log(code, f"💰【獵殺令補刀】{a.name} 獲 +10 稜鏡！", "info")
 
+        # 修復：間桐櫻被動 & 主動「影之吞噬」確實吸取敵方 MP 並補回自身 MP
         if da > 0 and a.master["id"] == "sakura":
-            b.mp = max(0, b.mp - 5); a.hp = min(a.max_hp, a.hp + 5)
-            if a.master_active and b.hp > 0: b.mp = max(0, b.mp - 20); b.np_sealed_turns = max(b.np_sealed_turns, 1)
-        if a.master["id"] == "illya" and a.master_active and b.hp > 0: b.np_sealed_turns = max(b.np_sealed_turns, 1)
+            drained_p = min(5, b.mp); b.mp -= drained_p
+            a.mp = min(a.max_mp, a.mp + drained_p); a.hp = min(a.max_hp, a.hp + 5)
+            if a.master_active and b.hp > 0:
+                drained_a = min(20, b.mp); b.mp -= drained_a
+                a.mp = min(a.max_mp, a.mp + drained_a)
+                b.np_sealed_turns = max(b.np_sealed_turns, 1)
+                add_log(code, f"💜【影之吞噬】{a.name} 吸取了 {b.name} {drained_a} MP，並封印其寶具 1 回合！", "combat")
+
+        # 修復：伊莉雅主動「銀絲的束縛」強制封印對手寶具 1 回合
+        if a.master["id"] == "illya" and a.master_active and b.hp > 0:
+            b.np_sealed_turns = max(b.np_sealed_turns, 1)
+            add_log(code, f"❄️【銀絲的束縛】{a.name} 封鎖了 {b.name} 的寶具 1 回合！", "combat")
+
         if da > 0 and b.master["id"] == "kayneth" and b.fortified and random.random() < 0.25:
             a.hp = max(0, a.hp - 10); b.dmg_dealt += 10
         if da > 0 and a.master["id"] == "darnic" and a.master_active:
             sh, sm = min(15, b.hp), min(10, b.mp); b.hp -= sh; b.mp -= sm; a.hp = min(a.max_hp, a.hp + sh); a.mp = min(a.max_mp, a.mp + sm)
         if da > 0 and b.servant_class == "Avenger" and b.hp > 0: b.mp = min(b.max_mp, b.mp + 6)
+        if da > 0 and b.has_oblivion and b.hp > 0: b.mp = min(b.max_mp, b.mp + 5)
 
         if ma == "np" and a.np_type == "attack" and any(k in a.np_target_type for k in ("對界", "對城", "對國")):
             locs, church_name = get_room_locs(r)
@@ -978,15 +1161,7 @@ def resolve_group_duel(code: str, d: dict):
                     if winner.alive and winner.master["id"] == "sisigou" and not winner.is_duel_mode:
                         winner.hp = min(winner.max_hp, winner.hp + 20); winner.mp = min(winner.max_mp, winner.mp + 20)
 
-    still_alive = [pid for pid in active_pids if r["states"][pid].alive]
-    if trigger_sudden_death and len(set((r["states"][pid].team if r["states"][pid].team is not None else pid) for pid in still_alive)) >= 2:
-        new_duel = {"id": gen_code(), "loc": d["loc"], "pids": still_alive, "choices": {}, "targets": {}, "resolved": False, "sudden_death": True}
-        r["duels"].append(new_duel)
-        add_log(code, f"⚔️【第二回合突襲戰】{d['loc']} 禁止解放寶具！", "phase")
-        for pid in still_alive:
-            if r["states"][pid].is_ai: new_duel["choices"][pid] = random.choice(["strike", "counter", "ambush"])
-    else:
-        for pid in d["pids"]: r["states"][pid].escape_locked = False
+    for pid in d["pids"]: r["states"][pid].escape_locked = False
 
 def finish_night_to_day(code: str):
     if check_win(code): return
@@ -995,23 +1170,45 @@ def finish_night_to_day(code: str):
         blockable = [l for l in locs if l != church_name and l not in r["blocked_locations"]]
         if blockable: blk = random.choice(blockable); r["blocked_locations"].add(blk); add_log(code, f"🚧 第 {r['round_num']} 夜縮圈！據點「{blk}」已封鎖！", "phase")
     r["round_num"] += 1; r["phase"] = "day"; avail = [l for l in locs if l not in r["blocked_locations"]] or [church_name]
+    # 重置匿名廣播與清理到期同盟
+    r["anon_used"] = set()
+    r["alliances"] = [al for al in r.get("alliances", []) if al["until_round"] >= r["round_num"]]
+    # 每 2 回合切換一次天氣
+    if r["round_num"] % 2 == 1:
+        w_key = random.choice(list(WEATHER_POOL.keys()))
+        r["weather"] = w_key
+        w = WEATHER_POOL[w_key]
+        add_log(code, f"🌤️【天氣變化｜{w['name']}】{w['desc']}", "phase")
+
     for st in r["states"].values():
         if not st.alive: continue
         if st.has_mc("chaldea"): st.hp = min(st.max_hp, st.hp + 5)
         if st.has_natural_body: st.hp = min(st.max_hp, st.hp + 5)
         if st.has_faith_prot: st.hp = min(st.max_hp, st.hp + 6)
         if st.has_mc("mage_assoc"): st.mp = min(st.max_mp, st.mp + 4)
+        if st.has_self_replenish: st.mp = min(st.max_mp, st.mp + 8)
         st.madness_locked_this_turn = (st.has_madness_loss and random.random() < 0.20)
         if st.location in r["blocked_locations"] or not st.fortified: st.location = None
         st.np_buff = st.escaped = st.escape_locked = st.gathered_intel = st.master_active = False; st.night_action = None
         if st.master_cd > 0: st.master_cd -= 1
-        if st.np_sealed_turns > 0: st.np_sealed_turns -= 1
         if st.is_ai and not st.location: st.location = random.choice(avail)
     add_log(code, f"☀️ 第 {r['round_num']} 回合早上開始！請選擇據點。", "phase")
     trigger_random_event(code); sync_room(code)
 
 @app.route("/")
-def index(): return render_template("index.html", relic_pool=RELIC_POOL, relic_price=RELIC_PRICE, master_pool=MASTER_POOL)
+def index():
+    pool = load_fgo_pool()
+    all_servants_lite = [{"name": s["name"], "cls": s["class"], "rarity": s["rarity"], "art": s.get("art_url", "")} for s in pool]
+    return render_template(
+        "index.html",
+        relic_pool=RELIC_POOL,
+        relic_price=RELIC_PRICE,
+        master_pool=MASTER_POOL,
+        bond_pool=BOND_RELICS,
+        servant_total=len(pool),
+        all_servants=all_servants_lite,
+        all_titles=ALL_TITLES,
+    )
 
 # === 引繼碼 Socket 事件（含製作者專屬帳號判定） ===
 @socketio.on("save_transfer")
@@ -1060,7 +1257,7 @@ def on_load_transfer(data):
         d["prisms"] = max(9999, int(d.get("prisms", 9999)))
         d["name"] = d.get("name") or "創世者"
         _db_set_account(CREATOR_CODE, {"pw_hash": _hash_pw(CREATOR_PW), "data": d})
-        return emit("transfer_result", {"ok": True, "mode": "load", "code": CREATOR_CODE, "data": d, "msg": f"👑 歡迎回來，{CREATOR_TITLE}！\n已自動同步全部 {len(RELIC_POOL)} 種聖遺物！"})
+        return emit("transfer_result", {"ok": True, "mode": "load", "code": CREATOR_CODE, "data": d, "msg": f"👑 歡迎回來，{CREATOR_TITLE}！\n已自動同步全部 {len(RELIC_POOL)} 種聖遺物與全圖鑑！"})
 
     acc = _db_get_account(code)
     if not acc: return emit("transfer_result", {"ok": False, "msg": "找不到此引繼碼！"})
@@ -1085,7 +1282,16 @@ def on_create_room(data):
     name, pid, code = (data.get("name") or "無名御主").strip()[:16], data.get("pid") or request.sid, gen_code()
     title = (data.get("title") or "").strip()[:20]
     mode = "team7v7" if data.get("mode") == "team7v7" else "ffa"
-    ROOMS[code] = {"code": code, "mode": mode, "max_players": 14 if mode == "team7v7" else 7, "host_pid": pid, "host_name": name, "members": [{"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "team": "red" if mode == "team7v7" else None}], "states": {}, "started": False, "phase": "lobby", "round_num": 1, "blocked_locations": set(), "elim_order": [], "duels": [], "chats": [], "bounty_pid": None, "bounty_claimed_this_round": False, "mana_surge": False, "quiet_night": False, "logs": [{"text": f"🌸 {title}{name} 開設了房間（房號：{code}）！", "kind": "phase"}]}
+    ROOMS[code] = {
+        "code": code, "mode": mode, "max_players": 14 if mode == "team7v7" else 7,
+        "host_pid": pid, "host_name": name,
+        "members": [{"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "team": "red" if mode == "team7v7" else None}],
+        "states": {}, "started": False, "phase": "lobby", "round_num": 1,
+        "weather": "clear", "alliances": [], "betrayers": set(), "anon_used": set(),
+        "blocked_locations": set(), "elim_order": [], "duels": [], "chats": [],
+        "bounty_pid": None, "bounty_claimed_this_round": False, "mana_surge": False, "quiet_night": False,
+        "logs": [{"text": f"🌸 {title}{name} 開設了房間（房號：{code}）！", "kind": "phase"}],
+    }
     SID_TO_ROOM[request.sid] = (code, pid); join_room(code)
     emit("joined_room", {"code": code, "pid": pid}); emit_lobby_list(); sync_room(code)
 
@@ -1142,8 +1348,6 @@ def on_start_game(data):
 
     for m in r["members"]:
         rel = relic_by_id.get(m.get("relic") or "")
-
-        # 1) 御主分配（若聖遺物有指定 master_id，則按 master_rate 判定）
         avail_masters = [md for md in MASTER_POOL if md["id"] not in used_master_ids] or list(MASTER_POOL)
         target_mid = rel.get("master_id") if rel else None
         master_data = None
@@ -1153,7 +1357,6 @@ def on_start_game(data):
             master_data = random.choice(avail_masters)
         used_master_ids.add(master_data["id"])
 
-        # 2) 從者分配（支援聖遺物自訂 servant_rate，預設 0.45）
         avail_c = [c for c in buckets if c not in used_classes] or list(buckets.keys())
         kws = rel.get("keywords", []) if rel else []
         s_rate = rel.get("servant_rate", 0.45) if rel else 0.45
@@ -1175,7 +1378,6 @@ def on_start_game(data):
             add_log(code, f"👑【冠位靈基降臨】{st.name} 喚出了超越常理的靈基！（寶具倍率+10%、MP上限+15）", "win")
         elif st.special_saint_graph == "alter":
             add_log(code, f"🖤【黑化靈基降臨】{st.name} 染上了黑泥的氣息！（全傷害+10%、額外續行1次）", "death")
-        # 羈絆彩蛋判定
         for bm_id, bs_kw, b_msg, b_hp, b_mp in BOND_PAIRS:
             if st.master["id"] == bm_id and bs_kw in st.true_name:
                 st.max_hp += b_hp; st.hp += b_hp; st.max_mp += b_mp; st.mp += b_mp
@@ -1225,6 +1427,7 @@ def on_night_action(data):
     if not r or r["phase"] != "night": return
     st = r["states"].get(pid)
     if not st or not st.alive: return
+    weather = r.get("weather", "clear")
     if act == "church_chat":
         st.night_action = "church_chat"; hg, mg = (15, 20) if st.master["id"] == "kirei" else (7, 10)
         st.hp, st.mp = min(st.max_hp, st.hp + hg), min(st.max_mp, st.mp + mg)
@@ -1232,8 +1435,29 @@ def on_night_action(data):
         emit("private_msg", {"title": f"🙏 神父聊天 (+{hg}HP / +{mg}MP)", "body": story})
     elif act == "church_quit": st.night_action, st.alive = "church_quit", False; r["elim_order"].append(st.pid); add_log(code, f"⛪ {st.name} 退場。", "death")
     elif act == "scout":
-        st.night_action = "scout"; others = [s for s in r["states"].values() if s.alive and s.pid != pid and (st.team is None or s.team != st.team)]
-        if others: t = random.choice(others); emit("private_msg", {"title": "🔭 夜間偵察", "body": f"你發現 {t.name} 今晚在「{t.location}」（職階偏向：{t.servant_class}）！"})
+        st.night_action = "scout"
+        others = [s for s in r["states"].values() if s.alive and s.pid != pid and (st.team is None or s.team != st.team)]
+        if not others:
+            emit("private_msg", {"title": "🔭 夜間偵察", "body": "今晚周圍一片寂靜，沒有可偵察的對手。"})
+        elif weather == "fog" and st.master["id"] != "elmelloi2" and not st.has_outer_realm and random.random() < 0.50:
+            emit("private_msg", {"title": "🌫️ 夜間偵察失敗", "body": "濃霧太厚，你在黑夜中失去了目標的蹤影！"})
+        else:
+            t = random.choice(others)
+            msg = f"你發現 {t.name} 今晚在「{t.location}」（職階偏向：{t.servant_class}）！"
+            if weather == "mud":
+                msg += f"\n🩸【黑泥感應】對方今晚{'【已加固陣地】' if t.fortified else '【未加固】'}。"
+            elif weather == "dry":
+                msg += f"\n💧【枯竭觀測】對方剩餘魔力：{t.mp}/{t.max_mp} MP。"
+            if not t.revealed:
+                real_facts = f"真名：{t.true_name}\n職階：{t.servant_class}（{t.rarity}★）\n寶具：{t.np_name}（{t.np_target_type}）\n技能：{', '.join(t.skill_names) if t.skill_names else '無'}\n六維：筋力{t.str_rank} / 耐久{t.end_rank} / 敏捷{t.agi_rank} / 魔力{t.mana_rank} / 幸運{t.luck} / 寶具{t.np_rank}"
+                hint = ai_text(
+                    MERLIN_PROMPT,
+                    f"請根據以下真實設定，只給出「1 條」具體謎語線索（嚴禁寫出真名與寶具全名）：\n{real_facts}",
+                    f"🌸 夜間線索：敏捷 {t.agi_rank} / 魔力 {t.mana_rank} / 幸運 {t.luck}",
+                )
+                st.intel_history.setdefault(t.pid, []).append(hint)
+                msg += f"\n\n🕵️ 夜間線索（關於 {t.name}）：\n{hint}"
+            emit("private_msg", {"title": "🔭 夜間偵察", "body": msg})
     else:
         st.night_action = act
         if act == "fortify": st.fortified = True
@@ -1246,7 +1470,8 @@ def on_gather_intel(data):
     if not st or not st.alive or st.gathered_intel: return
     others = [s for s in r["states"].values() if s.alive and s.pid != pid and not s.revealed and (st.team is None or s.team != st.team)]
     st.gathered_intel = True
-    mp_bonus = (10 if st.master["id"] == "tokiomi" else 0) + (5 if st.has_mc("new_year") else 0)
+    weather = r.get("weather", "clear")
+    mp_bonus = (10 if st.master["id"] == "tokiomi" else 0) + (5 if st.has_mc("new_year") else 0) + (5 if weather == "dry" else 0)
     if mp_bonus > 0: st.mp = min(st.max_mp, st.mp + mp_bonus)
     mp_tag = f" [+{mp_bonus}MP]" if mp_bonus else ""
     if not others:
@@ -1263,7 +1488,28 @@ def on_gather_intel(data):
         emit("private_msg", {"title": title, "body": ai_text(MERLIN_STORY_PROMPT, prompt, fallback)}); sync_room(code); return
     t = random.choice(others)
     real_facts = f"真名：{t.true_name}\n職階：{t.servant_class}（{t.rarity}★）\n寶具：{t.np_name}（{t.np_target_type}）\n技能：{', '.join(t.skill_names) if t.skill_names else '無'}\n六維：筋力{t.str_rank} / 耐久{t.end_rank} / 敏捷{t.agi_rank} / 魔力{t.mana_rank} / 幸運{t.luck} / 寶具{t.np_rank}"
-    riddle = ai_text(MERLIN_PROMPT, f"請根據以下真實設定給出 3 條具體線索（嚴禁寫出真名與寶具全名）：\n{real_facts}", f"🌸 硬情報：① {t.rarity}★「{t.np_target_type}」② 真名長 {len(t.true_name)} 字 ③ 敏捷 {t.agi_rank}/魔力 {t.mana_rank}")
+
+    if weather == "fog" and st.master["id"] != "elmelloi2" and not st.has_outer_realm and random.random() < 0.50:
+        riddle = ai_text(
+            MERLIN_PROMPT,
+            f"請根據以下真實設定，只給出「1 條」較為隱晦、帶點濃霧朦朧感的謎語線索（嚴禁寫出真名與寶具全名）：\n{real_facts}",
+            f"🌸 霧中謎語：這位 {t.rarity}★ 從者的真名共有 {len(t.true_name)} 字，在迷霧中難以看清其過往。"
+        )
+        riddle = "🌫️【濃霧干擾】\n" + riddle
+    else:
+        riddle = ai_text(
+            MERLIN_PROMPT,
+            f"請根據以下真實設定，只給出「1 條」具體且可推理的謎語線索（嚴禁寫出真名與寶具全名）：\n{real_facts}",
+            f"🌸 謎語線索：寶具類型為「{t.np_target_type}」，真名共 {len(t.true_name)} 字。"
+        )
+
+    if weather == "mud":
+        hp_pct = t.hp / t.max_hp
+        hp_desc = "健康" if hp_pct >= 0.7 else ("受傷" if hp_pct >= 0.35 else "瀕危")
+        riddle += f"\n🩸【黑泥感應】目標狀態：{hp_desc}"
+    if st.has_clairvoyance:
+        riddle += f"\n👁️【千里眼／妖精眼】目標剩餘魔力：{t.mp}/{t.max_mp} MP"
+
     st.intel_history.setdefault(t.pid, []).append(riddle)
     emit("private_msg", {"title": f"🕵️ 情報謎語（關於 {t.name}）{mp_tag}", "body": riddle}); sync_room(code)
 
@@ -1272,13 +1518,14 @@ def on_duel_move(data):
     code, pid, did, move = data.get("code"), data.get("pid"), data.get("duel_id"), data.get("move")
     target_pid = data.get("target_pid"); r = ROOMS.get(code)
     if not r: return
+    weather = r.get("weather", "clear")
     d = next((x for x in r["duels"] if x["id"] == did and not x["resolved"]), None)
     if not d or pid not in d["pids"]: return
     st = r["states"][pid]
     if st.madness_locked_this_turn and move in ("counter", "flee"): return emit("error_msg", {"msg": "【狂氣失控】本回合無法選擇反擊與逃跑！"})
     if d.get("sudden_death") and move == "np": return emit("error_msg", {"msg": "突襲戰禁止使用寶具！"})
     if move == "np" and st.has_kings_contempt and not _kings_contempt_unlocked(r, st): return emit("error_msg", {"msg": "【王之蔑視】尚未解封！"})
-    if move == "np" and st.mp < st.np_cost(): return emit("error_msg", {"msg": "魔力不足！"})
+    if move == "np" and st.mp < st.np_cost(weather): return emit("error_msg", {"msg": "魔力不足！"})
     if move == "np" and st.np_sealed_turns > 0: return emit("error_msg", {"msg": "寶具封印中！"})
     d["choices"][pid] = move
     if target_pid: d.setdefault("targets", {})[pid] = target_pid
@@ -1338,6 +1585,66 @@ def on_cast_master(data):
         st.mp = min(st.max_mp, st.mp + 15); others = [s for s in r["states"].values() if s.alive and s.pid != pid and (st.team is None or s.team != st.team)]
         if others: t = random.choice(others); extra = f"\n→ +15 MP\n🔎 解析：{t.name}（{t.rarity}★ {t.servant_class}）"
     emit("private_msg", {"title": f"🪄 發動御主魔術【{m['active_name']}】", "body": f"{m['active_desc']}{extra}"}); sync_room(code)
+
+# === 臨時同盟／背叛 & 匿名傳訊 ===
+@socketio.on("propose_ally")
+def on_propose_ally(data):
+    code, pid, tid = data.get("code"), data.get("pid"), data.get("target_pid")
+    r = ROOMS.get(code)
+    if not r or r["phase"] != "day" or pid == tid: return
+    a, b = r["states"].get(pid), r["states"].get(tid)
+    if not a or not b or not a.alive or not b.alive: return
+    if _are_allied(r, pid, tid): return emit("error_msg", {"msg": "你們已經是同盟關係了！"})
+    if b.is_ai:
+        if random.random() < 0.55:
+            r.setdefault("alliances", []).append({"pids": [pid, tid], "until_round": r["round_num"] + 2})
+            add_log(code, f"🤝 {a.name} 與 {b.name} 締結了臨時同盟（持續 2 回合）！", "info")
+            sync_room(code)
+        else:
+            emit("private_msg", {"title": "同盟遭拒", "body": f"{b.name} 拒絕了你的同盟提議。"})
+    elif b.sid:
+        socketio.emit("ally_invite", {"from_pid": pid, "from_name": a.name}, to=b.sid)
+        emit("private_msg", {"title": "已送出邀請", "body": f"已向 {b.name} 送出臨時同盟邀請！"})
+
+@socketio.on("respond_ally")
+def on_respond_ally(data):
+    code, pid, from_pid, accept = data.get("code"), data.get("pid"), data.get("from_pid"), bool(data.get("accept"))
+    r = ROOMS.get(code)
+    if not r or not accept: return
+    a, b = r["states"].get(from_pid), r["states"].get(pid)
+    if a and b and a.alive and b.alive and not _are_allied(r, from_pid, pid):
+        r.setdefault("alliances", []).append({"pids": [from_pid, pid], "until_round": r["round_num"] + 2})
+        add_log(code, f"🤝 {a.name} 與 {b.name} 締結了臨時同盟（持續 2 回合）！", "info")
+        sync_room(code)
+
+@socketio.on("betray_ally")
+def on_betray_ally(data):
+    code, pid, tid = data.get("code"), data.get("pid"), data.get("target_pid")
+    r = ROOMS.get(code)
+    if not r: return
+    a, b = r["states"].get(pid), r["states"].get(tid)
+    if not a or not b or not _are_allied(r, pid, tid): return
+    r["alliances"] = [al for al in r["alliances"] if set(al["pids"]) != {pid, tid}]
+    r.setdefault("betrayers", set()).add(pid)
+    b.hp = max(1, b.hp - 20); a.dmg_dealt += 20
+    r["bounty_pid"] = pid
+    add_log(code, f"🗡️【背叛！】{a.name} 撕毀了與 {b.name} 的同盟，突襲造成 20 固定傷！{a.name} 被掛上獵殺令！", "death")
+    sync_room(code)
+
+@socketio.on("anon_broadcast")
+def on_anon_broadcast(data):
+    code, pid = data.get("code"), data.get("pid")
+    text = (data.get("text") or "").strip()[:80]
+    r = ROOMS.get(code)
+    if not r or r["phase"] != "day" or not text: return
+    st = r["states"].get(pid)
+    if not st or not st.alive: return
+    if pid in r.get("anon_used", set()): return emit("error_msg", {"msg": "本回合已經發送過匿名廣播了！"})
+    if st.mp < 10: return emit("error_msg", {"msg": "魔力不足 10 MP！"})
+    st.mp -= 10
+    r.setdefault("anon_used", set()).add(pid)
+    add_log(code, f"🎭【匿名傳訊】「{text}」", "phase")
+    sync_room(code)
 
 @socketio.on("chat_msg")
 def on_chat_msg(data):
