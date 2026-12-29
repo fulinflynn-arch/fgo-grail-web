@@ -214,6 +214,12 @@ KOTOMINE_PROMPT = """你現在是聖教會的神父「言峰綺禮（Kotomine Ki
 - 每次講述從者的歷史／神話宿命時，寫成約 250～400 字的長篇敘事。
 - 不要使用 **粗體** 符號（純文字顯示）。"""
 
+SERVANT_BOND_PROMPT = """你現在是《Fate/Grand Order》的從者「{servant_name}」（職階：{servant_class}）。
+你的御主（玩家稱呼：{master_name}）剛剛在白晝的據點中與你交流、磨合感情。
+請以符合該從者原作個性與語氣的方式，說一句簡短的回應（約 30～60 字）。
+- 不要使用 **粗體** 符號（純文字顯示）。
+- 可以使用引號「」包住台詞，可適度加一點動作或神態描寫。"""
+
 WEATHER_POOL = {
     "clear": {"name": "晴朗之夜", "desc": "魔力流通穩定，無特殊環境效果。"},
     "fog":   {"name": "濃霧之夜", "desc": "早/夜偵察易受濃霧干擾（艾梅洛閣下II／靜希草十郎／領域外生命無視）；Assassin 傷害 +15%。"},
@@ -1611,7 +1617,17 @@ def on_master_ap_action(data):
         st.bond_pts += gain; st.bond_gain_this_game += gain
         st.bond_lv, b_title = get_bond_level(st.bond_pts)
         emit("bond_update", {"servant_name": st.true_name, "points": st.bond_pts})
-        msg = f"與 {st.true_name} 交流／磨合，跨局羈絆 +{gain}！（目前 {st.bond_pts} pt・Lv.{st.bond_lv} {b_title}）"
+        prompt = SERVANT_BOND_PROMPT.format(
+            servant_name=st.true_name,
+            servant_class=st.servant_class,
+            master_name=st.master["name"],
+        )
+        reply = ai_text(
+            prompt,
+            f"目前羈絆等級：Lv.{st.bond_lv}（{b_title}），現在地點：{st.location or '據點'}。請說一句回應御主的話。",
+            "「……嗯，我聽到了。接下來的戰鬥也交給我吧，御主。」",
+        )
+        msg = f"{reply}\n\n（跨局羈絆 +{gain}！目前 {st.bond_pts} pt・Lv.{st.bond_lv} {b_title}）"
     elif aid == "supply":
         st.mp = min(st.max_mp, st.mp + 18)
         msg = "消耗 12 HP，為從者回復 +18 MP！"
