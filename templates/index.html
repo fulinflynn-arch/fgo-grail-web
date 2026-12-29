@@ -42,8 +42,11 @@
     header h1 { font-size: 2rem; color: var(--gold-bright); letter-spacing: 0.22em; }
     .panel { background: var(--surface); border: 1px solid var(--border); padding: 18px 20px; margin-bottom: 18px; position: relative; box-shadow: 0 12px 30px rgba(0,0,0,0.55); }
     .panel h2 { font-size: 1.05rem; color: var(--gold-bright); border-bottom: 1px solid rgba(200,169,110,0.22); padding-bottom: 8px; margin-bottom: 14px; }
-    .tab-bar { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid rgba(200,169,110,0.25); padding-bottom: 10px; }
+    .tab-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; border-bottom: 1px solid rgba(200,169,110,0.25); padding-bottom: 10px; }
     .tab-btn.active { background: var(--crimson); border-color: var(--gold-bright); color: #fff6e0; }
+    .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .filter-btn { padding: 5px 10px; font-size: 0.8rem; background: #121218; border: 1px solid rgba(200,169,110,0.3); color: var(--muted); }
+    .filter-btn.active { background: var(--crimson); border-color: var(--gold-bright); color: #fff6e0; }
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
@@ -60,7 +63,7 @@
     .servant-art { width: 118px; height: 168px; object-fit: cover; border: 1px solid var(--gold); background: #0a090d; flex-shrink: 0; }
     .master-avatar { width: 52px; height: 52px; object-fit: cover; border: 1px solid var(--crimson-bright); background: #0a090d; flex-shrink: 0; }
     .master-badge-avatar { width: 52px; height: 52px; border: 1px solid var(--crimson-bright); background: #2b0f18; color: var(--gold-bright); display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
-    .face-icon { width: 40px; height: 40px; object-fit: cover; border: 1px solid var(--gold-dim); flex-shrink: 0; }
+    .face-icon { width: 42px; height: 42px; object-fit: cover; border: 1px solid var(--gold-dim); flex-shrink: 0; }
     .stats-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 12px 0; text-align: center; }
     @media (max-width: 600px) { .stats-grid { grid-template-columns: repeat(3, 1fr); } }
     .stat-box { background: var(--surface-2); border: 1px solid rgba(200,169,110,0.28); padding: 7px 4px; }
@@ -165,6 +168,7 @@
         <button id="dex-tab-servant" class="tab-btn active" onclick="switchDexTab('servant')">⚔️ 英靈圖鑑 (<span id="dex-srv-cnt">0</span>/<span id="dex-srv-total">0</span>)</button>
         <button id="dex-tab-bond" class="tab-btn" onclick="switchDexTab('bond')">🤝 御主羈絆 (<span id="dex-bond-cnt">0</span>/{{ bond_pool | length }})</button>
       </div>
+      <div id="dex-class-filters" class="filter-bar"></div>
       <div id="dex-servant-list" class="grid-2" style="max-height:420px; overflow-y:auto;"></div>
       <div id="dex-bond-list" class="grid-2 hidden" style="max-height:420px; overflow-y:auto;"></div>
     </div>
@@ -321,6 +325,19 @@
   const SERVANT_TOTAL = {{ servant_total | default(0) }};
   const ALL_SERVANTS = {{ all_servants | default([]) | tojson }};
   const ALL_TITLES = {{ all_titles | default(["【見習御主】"]) | tojson }};
+  const DEX_CLASSES = ["ALL", "Saber", "Archer", "Lancer", "Rider", "Caster", "Assassin", "Berserker", "Ruler", "Avenger"];
+  const CLS_TAGLINES = {
+    Saber: "揮舞劍光、直面命運的騎士。",
+    Archer: "以銳利目光鎖定遠方的弓手。",
+    Lancer: "貫穿戰場、永不屈服的槍兵。",
+    Rider: "駕馭傳說與疾風的騎乘者。",
+    Caster: "編織神秘與陣地的魔術師。",
+    Assassin: "潛伏於暗影中的致命刺客。",
+    Berserker: "燃燒理性換取狂氣的戰士。",
+    Ruler: "維護聖杯秩序的公正裁定者。",
+    Avenger: "背負宿怨與黑焰的復仇之靈。",
+  };
+
   const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
   let myPid = localStorage.getItem("hgw_pid") || ("P_" + Math.random().toString(36).slice(2, 10));
@@ -339,6 +356,7 @@
   let sfxEnabled = (localStorage.getItem("hgw_sfx") !== "0");
   let selectedRelic = "", currentRoom = localStorage.getItem("hgw_room") || null;
   let currentDuelId = null, currentPhase = "lobby", activeMeTab = "servant";
+  let dexClassFilter = "ALL";
   let lastChatLen = -1, lastLogLen = -1, lastReportText = "";
   let pendingAllyFrom = null;
 
@@ -502,26 +520,50 @@
   function switchDexTab(tab) {
     document.getElementById("dex-tab-servant").classList.toggle("active", tab === "servant");
     document.getElementById("dex-tab-bond").classList.toggle("active", tab === "bond");
+    document.getElementById("dex-class-filters").classList.toggle("hidden", tab !== "servant");
     document.getElementById("dex-servant-list").classList.toggle("hidden", tab !== "servant");
     document.getElementById("dex-bond-list").classList.toggle("hidden", tab !== "bond");
   }
+  function setDexClassFilter(cls) {
+    dexClassFilter = cls;
+    renderDex();
+  }
   function renderDex() {
-    const listToShow = isCreatorAcc ? ALL_SERVANTS : unlockedServants;
+    const baseList = isCreatorAcc ? ALL_SERVANTS : unlockedServants;
+    const filteredList = (dexClassFilter === "ALL")
+      ? baseList
+      : baseList.filter(s => s.cls === dexClassFilter);
+
     document.getElementById("dex-srv-cnt").textContent = isCreatorAcc ? (SERVANT_TOTAL || ALL_SERVANTS.length) : unlockedServants.length;
     document.getElementById("dex-srv-total").textContent = SERVANT_TOTAL || ALL_SERVANTS.length || "?";
     document.getElementById("dex-bond-cnt").textContent = isCreatorAcc ? BOND_POOL.length : unlockedBonds.length;
 
+    const filterWrap = document.getElementById("dex-class-filters");
+    if (filterWrap) {
+      filterWrap.innerHTML = DEX_CLASSES.map(c => {
+        const label = c === "ALL" ? "全部" : c;
+        return `<button class="filter-btn ${dexClassFilter === c ? 'active' : ''}" onclick="setDexClassFilter('${c}')">${label}</button>`;
+      }).join("");
+    }
+
     const srvWrap = document.getElementById("dex-servant-list");
-    srvWrap.innerHTML = listToShow.length
-      ? listToShow.map(s => `
-          <div class="item-box row" style="align-items:center;">
-            ${s.art ? `<img class="face-icon" src="${s.art}" />` : `<div class="master-badge-avatar" style="width:40px;height:40px;">${(s.name||'?').charAt(0)}</div>`}
-            <div>
-              <b style="color:var(--gold-bright)">${"★".repeat(s.rarity || 4)} ${s.name}</b>
-              <div class="small">${s.cls}</div>
-            </div>
-          </div>`).join("")
-      : `<p class="small">尚未召喚過任何英靈，開始一局聖杯戰爭來解鎖圖鑑吧！</p>`;
+    srvWrap.innerHTML = filteredList.length
+      ? filteredList.map(s => {
+          const ch = (s.name || "?").charAt(0);
+          const desc = (s.desc || CLS_TAGLINES[s.cls] || "回應聖杯召喚的傳說英靈。").slice(0, 15);
+          const imgHtml = s.art
+            ? `<img class="face-icon" src="${s.art}" alt="${s.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\' style=\\'width:42px;height:42px;\\'>${ch}</div>'" />`
+            : `<div class="master-badge-avatar" style="width:42px;height:42px;">${ch}</div>`;
+          return `
+            <div class="item-box row" style="align-items:center;">
+              ${imgHtml}
+              <div style="flex:1; min-width:0;">
+                <b style="color:var(--gold-bright)">${"★".repeat(s.rarity || 4)} ${s.name}</b>
+                <div class="small">${s.cls}｜${desc}</div>
+              </div>
+            </div>`;
+        }).join("")
+      : `<p class="small">${dexClassFilter === 'ALL' ? '尚未召喚過任何英靈，開始一局聖杯戰爭來解鎖圖鑑吧！' : `此分類（${dexClassFilter}）目前沒有符合的英靈。`}</p>`;
 
     const bondWrap = document.getElementById("dex-bond-list");
     bondWrap.innerHTML = BOND_POOL.map(b => {
@@ -538,7 +580,13 @@
     if (!m || !m.true_name) return;
     let changed = false;
     if (!unlockedServants.some(s => s.name === m.true_name && s.cls === m.servant_class)) {
-      unlockedServants.push({ name: m.true_name, cls: m.servant_class, rarity: m.rarity, art: m.art_url || "" });
+      unlockedServants.push({
+        name: m.true_name,
+        cls: m.servant_class,
+        rarity: m.rarity,
+        art: m.face_url || m.art_url || "",
+        desc: (CLS_TAGLINES[m.servant_class] || "回應聖杯召喚的傳說英靈。").slice(0, 15),
+      });
       changed = true;
     }
     if (m.master && m.master.id) {
