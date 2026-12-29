@@ -549,8 +549,10 @@ def fetch_servant_detail(servant_id: int, servant_class: str) -> dict:
         if servant_class == "Berserker" and any("狂化" in p for p in passive_title_list): result["has_madness_loss"] = True
         if _rank_key(result["end_rank"]) in ("D", "E"): result["has_fragile"] = True
         if nps:
-            np0 = nps[0]; np_n = (np0.get("name") or "").strip()
-            if np_n: result["np"] = np_n
+            np0 = nps[0]
+            np_n = str(np0.get("name") or np0.get("originalName") or "").replace("\n", " ").replace("\r", " ").strip()
+            if np_n:
+                result["np"] = np_n
             rt = str(np0.get("type", "")).strip(); result["np_target_type"] = _classify_np_target(rt)
             override = next((v for k, v in NP_TYPE_OVERRIDES.items() if k in np_n), None)
             if override: result["np_type"], result["np_target_type"] = override
