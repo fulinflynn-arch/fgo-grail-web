@@ -19,11 +19,12 @@
     .magic-circle { position: fixed; top: 46%; left: 50%; width: 620px; height: 620px; transform: translate(-50%, -50%); border-radius: 50%; border: 1px solid rgba(200,169,110,0.10); pointer-events: none; z-index: 0; animation: spinSlow 60s linear infinite; }
     @keyframes spinSlow { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 
-    /* 寶具解放橫幅動畫 */
+    /* 寶具解放 / 御主主動技橫幅動畫 */
     #np-banner { position: fixed; top: 22%; left: 0; right: 0; z-index: 200; pointer-events: none; padding: 18px 20px; text-align: center; background: linear-gradient(90deg, transparent, rgba(143,29,44,0.92) 20%, rgba(200,169,110,0.92) 50%, rgba(143,29,44,0.92) 80%, transparent); border-top: 2px solid var(--gold-bright); border-bottom: 2px solid var(--gold-bright); color: #fff8e6; text-shadow: 0 2px 12px #000; opacity: 0; transform: translateY(-20px); transition: all 0.35s ease; }
     #np-banner.show { opacity: 1; transform: translateY(0); }
+    #np-banner.master-mode { background: linear-gradient(90deg, transparent, rgba(24,42,78,0.92) 20%, rgba(143,108,52,0.92) 50%, rgba(24,42,78,0.92) 80%, transparent); }
     #np-banner .np-sub { font-size: 0.85rem; letter-spacing: 0.2em; color: #ffe9b0; }
-    #np-banner .np-main { font-size: 1.55rem; font-weight: 700; letter-spacing: 0.14em; margin-top: 4px; }
+    #np-banner .np-main { font-size: 1.45rem; font-weight: 700; letter-spacing: 0.12em; margin-top: 4px; }
 
     #title-screen { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(180deg, rgba(6,6,12,0.35) 0%, rgba(6,6,12,0.12) 45%, rgba(6,6,12,0.72) 100%), url('/static/title_bg.jpg?v=2') center center / cover no-repeat; transition: opacity 0.45s ease; }
     .title-hud-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 18px 22px; gap: 10px; }
@@ -50,6 +51,11 @@
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .ap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 12px; }
+    .ap-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 10px; background: #14141d; border: 1px solid rgba(200,169,110,0.42); color: var(--gold-bright); text-align: left; }
+    .ap-btn.exclusive { border-color: #e6cf9b; background: linear-gradient(135deg, #251a12, #181422); }
+    .ap-btn .ap-cost { font-size: 0.72rem; color: #ffe49c; margin-top: 2px; font-weight: 400; }
+    .ap-badge { display: inline-block; padding: 2px 10px; border: 1px solid var(--gold-bright); background: rgba(200,169,110,0.16); color: #ffe9b0; font-size: 0.84rem; font-weight: 700; }
     input, select { background: #0c0b10; border: 1px solid var(--gold-dim); color: var(--text); padding: 9px 12px; font-family: "Noto Serif TC", serif; font-size: 0.94rem; outline: none; }
     button { font-family: "Noto Serif TC", serif; border: 1px solid var(--gold-dim); background: #1a151b; color: var(--gold-bright); padding: 9px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
     button:disabled { opacity: 0.38; cursor: not-allowed; }
@@ -72,6 +78,7 @@
     .bar-wrap { background: #0b0a0e; border: 1px solid rgba(200,169,110,0.25); height: 9px; overflow: hidden; margin-top: 4px; }
     .bar-hp { background: linear-gradient(90deg, #5d1420, #b8293d); height: 100%; }
     .bar-mp { background: linear-gradient(90deg, #1d3557, #4a7db0); height: 100%; }
+    .bar-bond { background: linear-gradient(90deg, #8a6d3b, #e6cf9b); height: 100%; }
     .item-box { background: var(--surface-2); border: 1px solid rgba(200,169,110,0.22); padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; }
     .item-box.dead { opacity: 0.42; text-decoration: line-through; }
     .log-box { background: #0a0a0f; border: 1px solid rgba(200,169,110,0.24); padding: 10px 12px; max-height: 250px; overflow-y: auto; font-size: 0.87rem; line-height: 1.65; }
@@ -129,7 +136,7 @@
 
 <div class="container">
   <header>
-    <div class="en-sub">Fate / Holy Grail War</div>
+    <div class="en-sub">Fate / Holy Grail War · V3.0</div>
     <h1>冬木市・聖杯戰爭</h1>
   </header>
 
@@ -215,6 +222,7 @@
 
     <div id="duel-panel" class="panel hidden" style="border-color: var(--crimson-bright);">
       <h2 id="duel-title">夜間遭遇戰</h2>
+      <div id="duel-tags" class="small" style="color:var(--gold-bright); margin-bottom:6px;"></div>
       <p id="duel-desc" style="margin-bottom:10px;"></p>
       <div id="duel-target-wrap" class="row hidden" style="margin-bottom:10px;">
         <span class="small">🎯 鎖定攻擊對象：</span>
@@ -230,8 +238,24 @@
     </div>
 
     <div id="day-panel" class="panel hidden">
-      <h2>白晝行動</h2>
+      <div class="row" style="justify-content: space-between; border-bottom: 1px solid rgba(200,169,110,0.22); padding-bottom: 8px; margin-bottom: 14px;">
+        <h2 style="border:none; padding:0; margin:0;">白晝行動</h2>
+        <span class="ap-badge">⚡ 行動點 AP：<b id="ap-val">3</b>/3</span>
+      </div>
+
       <div id="loc-btns" class="row" style="margin-bottom:12px;"></div>
+
+      <div class="small" style="color:var(--gold); margin-bottom:6px;">▍V3.0 御主戰術指令（消耗 AP・每回合補滿）</div>
+      <div id="ap-actions-grid" class="ap-grid"></div>
+      <div class="row" style="margin-bottom:12px;">
+        <select id="ap-target-loc" style="font-size:0.84rem; padding:6px 8px;">
+          <option value="">探測目標據點（據點探測／星辰觀測用）</option>
+        </select>
+        <select id="ap-target-player" style="font-size:0.84rem; padding:6px 8px;">
+          <option value="">干擾目標對手（魔術干擾用）</option>
+        </select>
+      </div>
+
       <div class="row" style="margin-bottom:12px;">
         <button class="btn-gold" id="master-btn" onclick="castMaster()">🪄 御主魔術</button>
         <button class="btn-gold" id="intel-btn" onclick="gatherIntel()">蒐集情報</button>
@@ -338,6 +362,60 @@
     Avenger: "背負宿怨與黑焰的復仇之靈。",
   };
 
+  // V3.0 跨局羈絆門檻
+  const V3_BOND_THRESHOLDS = [
+    { lv: 5, need: 20, title: "靈魂共鳴" },
+    { lv: 4, need: 12, title: "摯友" },
+    { lv: 3, need: 7,  title: "信賴" },
+    { lv: 2, need: 3,  title: "默契" },
+    { lv: 1, need: 0,  title: "初見" },
+  ];
+  function getBondInfo(pts) {
+    const p = pts || 0;
+    let cur = V3_BOND_THRESHOLDS[V3_BOND_THRESHOLDS.length - 1];
+    for (const row of V3_BOND_THRESHOLDS) { if (p >= row.need) { cur = row; break; } }
+    const nextRow = [...V3_BOND_THRESHOLDS].reverse().find(r => p < r.need);
+    return { lv: cur.lv, title: cur.title, pts: p, nextNeed: nextRow ? (nextRow.need - p) : 0, nextTotal: nextRow ? nextRow.need : 20, pct: nextRow ? Math.min(100, Math.round((p / nextRow.need) * 100)) : 100 };
+  }
+
+  // V3.0 通用 6 項戰術指令前端對照
+  const V3_COMMON_AP_UI = [
+    { id: "bond",   name: "🤝 交流／磨合",   costTxt: "1 AP・羈絆 +1(+2)" },
+    { id: "supply", name: "⚡ 魔力供給",     costTxt: "1 AP・-12 HP / +18 MP" },
+    { id: "scan",   name: "🔭 據點探測",     costTxt: "1 AP・-5 MP / 查據點" },
+    { id: "evade",  name: "🏃 戰術撤離準備", costTxt: "1 AP・撤退 +15%" },
+    { id: "heal",   name: "🩹 緊急治癒",     costTxt: "2 AP・-15 MP / +18 HP" },
+    { id: "jam",    name: "🚫 魔術干擾",     costTxt: "2 AP・-10 MP / 封對手" },
+  ];
+
+  // V3.0 24 位御主專屬 AP 行動前端對照
+  const V3_MASTER_AP_UI = {
+    "蒼崎青子":                 { id: "aoko_load",        name: "魔彈裝填",       ap: 1, costTxt: "1 AP・普攻 +10%" },
+    "久遠寺有珠":               { id: "alice_ploy",       name: "Ploy 警戒",      ap: 2, costTxt: "2 AP・減傷 20% + 反傷" },
+    "靜希草十郎":               { id: "soujuurou_breath", name: "深山的呼吸",     ap: 1, costTxt: "1 AP・回 10 HP / 重置" },
+    "蒼崎橙子":                 { id: "touko_repair",     name: "備用人偶檢修",   ap: 2, costTxt: "2 AP・-25 MP 修人偶" },
+    "韋伯・維爾維特":           { id: "waver_notes",      name: "戰術筆記",       ap: 1, costTxt: "1 AP・查職階/血量" },
+    "艾梅洛閣下II":             { id: "elmelloi_deduce",  name: "戰術推演",       ap: 1, costTxt: "1 AP・免費據點探測" },
+    "遠坂凜":                   { id: "rin_jewel",        name: "寶石魔術・準備", ap: 2, costTxt: "2 AP・-10 HP / 增傷" },
+    "遠坂時臣":                 { id: "tokiomi_poise",    name: "優雅的餘裕",     ap: 1, costTxt: "1 AP・減傷 15% 或回魔" },
+    "衛宮士郎":                 { id: "shirou_proj",      name: "投影・備品",     ap: 1, costTxt: "1 AP・加固/破壞 +8 HP" },
+    "衛宮切嗣":                 { id: "kiri_snipe",       name: "狙擊準備",       ap: 1, costTxt: "1 AP・破陣 +20 固傷" },
+    "伊莉雅絲菲爾":             { id: "illya_sync",       name: "魔力同調",       ap: 1, costTxt: "1 AP・-15 HP / +25 MP" },
+    "肯尼斯":                   { id: "kayneth_shield",   name: "月靈髓液・防幕", ap: 2, costTxt: "2 AP・首擊 -25%" },
+    "間桐雁夜":                 { id: "kariya_worm",      name: "刻印蟲榨取",     ap: 1, costTxt: "1 AP・-12 HP / +25 MP" },
+    "間桐櫻":                   { id: "sakura_drain",     name: "影子汲取",       ap: 1, costTxt: "1 AP・命中吸 10 MP" },
+    "巴澤特":                   { id: "bazett_rune",      name: "符文拳護體",     ap: 1, costTxt: "1 AP・普攻 +15%" },
+    "言峰綺禮":                 { id: "kirei_keys",       name: "黑鍵警戒",       ap: 1, costTxt: "1 AP・首擊 +10%" },
+    "獅子劫界離":               { id: "sisigou_bone",     name: "死靈魔術・殘骸", ap: 2, costTxt: "2 AP・-15 MP / 盾 20" },
+    "達尼克・普雷斯頓・千界樹": { id: "darnic_supply",    name: "家族的調度",     ap: 1, costTxt: "1 AP・回 12 HP 或 10 MP" },
+    "天草四郎時貞":             { id: "amakusa_pray",     name: "教會的祈禱",     ap: 1, costTxt: "1 AP・固傷 -10" },
+    "藤丸立香":                 { id: "ritsuka_cheer",    name: "禮裝應援",       ap: 1, costTxt: "1 AP・+8HP/+8MP/逃跑" },
+    "基什塔利亞・沃戴姆":       { id: "wodime_star",      name: "星辰魔術・觀測", ap: 2, costTxt: "2 AP・-10 MP 查人數" },
+    "岸波白野":                 { id: "hakuno_info",      name: "情報整合",       ap: 1, costTxt: "1 AP・偵察揭露 MP" },
+    "弗拉特・埃斯卡爾朵斯":     { id: "flat_hack",        name: "魔術暴走・改寫", ap: 2, costTxt: "2 AP・敵回減半/+10 MP" },
+    "吉爾伽美什〔賢王〕":       { id: "casgil_vault",     name: "王室庫藏・調度", ap: 2, costTxt: "2 AP・+15 MP / 破半陣" },
+  };
+
   const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
   let myPid = localStorage.getItem("hgw_pid") || ("P_" + Math.random().toString(36).slice(2, 10));
@@ -351,6 +429,7 @@
   let ownedRelics = JSON.parse(localStorage.getItem("hgw_relics") || "[]");
   let unlockedServants = JSON.parse(localStorage.getItem("hgw_dex_servants") || "[]");
   let unlockedBonds = JSON.parse(localStorage.getItem("hgw_dex_bonds") || "[]");
+  let servantBondPts = JSON.parse(localStorage.getItem("hgw_bond_pts") || "{}");
   let transferCode = localStorage.getItem("hgw_transfer_code") || "";
   let isCreatorAcc = (localStorage.getItem("hgw_is_creator") === "1" || myTitle === "【聖杯管理人】");
   let sfxEnabled = (localStorage.getItem("hgw_sfx") !== "0");
@@ -391,10 +470,11 @@
     document.getElementById("sfx-game-btn").textContent = sfxEnabled ? "🔊" : "🔇";
   }
 
-  function showNpBanner(name, npName) {
+  function showNpBanner(name, npName, isMaster = false) {
     const b = document.getElementById("np-banner");
-    document.getElementById("np-banner-sub").textContent = `${name} — 寶具解放`;
-    document.getElementById("np-banner-main").textContent = `《${npName}》`;
+    b.classList.toggle("master-mode", !!isMaster);
+    document.getElementById("np-banner-sub").textContent = isMaster ? `${name} — 御主主動技` : `${name} — 寶具解放`;
+    document.getElementById("np-banner-main").textContent = isMaster ? `「${npName}」` : `《${npName}》`;
     b.classList.add("show");
     setTimeout(() => b.classList.remove("show"), 2600);
   }
@@ -446,6 +526,7 @@
     localStorage.setItem("hgw_games", String(myGames));
     localStorage.setItem("hgw_reveals", String(myReveals));
     localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
+    localStorage.setItem("hgw_bond_pts", JSON.stringify(servantBondPts));
     localStorage.setItem("hgw_is_creator", isCreatorAcc ? "1" : "0");
     if (transferCode) localStorage.setItem("hgw_transfer_code", transferCode);
     document.getElementById("prism-count").textContent = prisms;
@@ -467,7 +548,7 @@
   function submitSaveTransfer() {
     const pw = (document.getElementById("tf-save-pw").value || "").trim();
     if (pw.length < 4) return showModal("提示", "密碼至少需要 4 個字元！");
-    socket.emit("save_transfer", { code: transferCode, password: pw, name: getName(), prisms, relics: ownedRelics, wins: myWins, games: myGames, reveals: myReveals });
+    socket.emit("save_transfer", { code: transferCode, password: pw, name: getName(), prisms, relics: ownedRelics, wins: myWins, games: myGames, reveals: myReveals, bond_pts: servantBondPts });
   }
   function submitLoadTransfer() {
     const code = (document.getElementById("tf-load-code").value || "").trim().toUpperCase();
@@ -486,6 +567,7 @@
     if (typeof d.games === "number") myGames = d.games;
     if (typeof d.reveals === "number") myReveals = d.reveals;
     if (Array.isArray(d.relics)) ownedRelics = d.relics;
+    if (d.bond_pts && typeof d.bond_pts === "object") servantBondPts = d.bond_pts;
     saveLocal(); renderRelicSelect();
     if (!document.getElementById("shop-card").classList.contains("hidden")) renderShop();
     if (!document.getElementById("dex-card").classList.contains("hidden")) renderDex();
@@ -524,16 +606,10 @@
     document.getElementById("dex-servant-list").classList.toggle("hidden", tab !== "servant");
     document.getElementById("dex-bond-list").classList.toggle("hidden", tab !== "bond");
   }
-  function setDexClassFilter(cls) {
-    dexClassFilter = cls;
-    renderDex();
-  }
+  function setDexClassFilter(cls) { dexClassFilter = cls; renderDex(); }
   function renderDex() {
     const baseList = isCreatorAcc ? ALL_SERVANTS : unlockedServants;
-    const filteredList = (dexClassFilter === "ALL")
-      ? baseList
-      : baseList.filter(s => s.cls === dexClassFilter);
-
+    const filteredList = (dexClassFilter === "ALL") ? baseList : baseList.filter(s => s.cls === dexClassFilter);
     document.getElementById("dex-srv-cnt").textContent = isCreatorAcc ? (SERVANT_TOTAL || ALL_SERVANTS.length) : unlockedServants.length;
     document.getElementById("dex-srv-total").textContent = SERVANT_TOTAL || ALL_SERVANTS.length || "?";
     document.getElementById("dex-bond-cnt").textContent = isCreatorAcc ? BOND_POOL.length : unlockedBonds.length;
@@ -551,15 +627,17 @@
       ? filteredList.map(s => {
           const ch = (s.name || "?").charAt(0);
           const desc = (s.desc || CLS_TAGLINES[s.cls] || "回應聖杯召喚的傳說英靈。").slice(0, 15);
+          const bi = getBondInfo(servantBondPts[s.name] || 0);
+          const goldFrame = bi.lv >= 5 ? "border-color:#ffd700; box-shadow:0 0 8px rgba(255,215,0,0.3);" : "";
           const imgHtml = s.art
             ? `<img class="face-icon" src="${s.art}" alt="${s.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\' style=\\'width:42px;height:42px;\\'>${ch}</div>'" />`
             : `<div class="master-badge-avatar" style="width:42px;height:42px;">${ch}</div>`;
           return `
-            <div class="item-box row" style="align-items:center;">
+            <div class="item-box row" style="align-items:center; ${goldFrame}">
               ${imgHtml}
               <div style="flex:1; min-width:0;">
                 <b style="color:var(--gold-bright)">${"★".repeat(s.rarity || 4)} ${s.name}</b>
-                <div class="small">${s.cls}｜${desc}</div>
+                <div class="small">${s.cls}｜羈絆 Lv.${bi.lv}（${bi.pts} pt）｜${desc}</div>
               </div>
             </div>`;
         }).join("")
@@ -607,7 +685,10 @@
   }
 
   function renderMasterDex() {
-    document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => `
+    document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => {
+      const ex = V3_MASTER_AP_UI[m.name];
+      const exHtml = ex ? `<div class="small" style="color:#ffe49c;"><b>專屬 AP【${ex.name}】</b>（${ex.costTxt}）</div>` : "";
+      return `
       <div class="item-box">
         <div class="row" style="align-items:flex-start; margin-bottom:6px;">
           ${makeMasterAvatarHtml(m)}
@@ -617,8 +698,9 @@
         </div>
         <div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div>
         <div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div>
-      </div>
-    `).join("");
+        ${exHtml}
+      </div>`;
+    }).join("");
   }
   function renderShop() {
     const wrap = document.getElementById("shop-list"); wrap.innerHTML = "";
@@ -642,8 +724,8 @@
     });
   }
   function getName() { const v = document.getElementById("player-name").value.trim(); if (v) { myName = v; saveLocal(); } return myName || "無名御主"; }
-  function createRoom() { socket.emit("create_room", { name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, mode: document.getElementById("room-mode")?.value || "ffa" }); }
-  function joinRoom(codeOverride) { const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase(); if (!code) return showModal("提示", "請輸入房號。"); socket.emit("join_room_req", { code, name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null }); }
+  function createRoom() { socket.emit("create_room", { name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, mode: document.getElementById("room-mode")?.value || "ffa", bond_pts: servantBondPts }); }
+  function joinRoom(codeOverride) { const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase(); if (!code) return showModal("提示", "請輸入房號。"); socket.emit("join_room_req", { code, name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, bond_pts: servantBondPts }); }
   function addAI() { socket.emit("add_ai", { code: currentRoom }); }
   function fillAI() { socket.emit("fill_ai", { code: currentRoom }); }
   function startGame() { socket.emit("start_game", { code: currentRoom }); }
@@ -653,6 +735,11 @@
   function gatherIntel() { socket.emit("gather_intel", { code: currentRoom, pid: myPid }); }
   function castMaster() { socket.emit("cast_master", { code: currentRoom, pid: myPid }); }
   function useSeal(seal_type) { socket.emit("use_seal", { code: currentRoom, pid: myPid, seal_type }); }
+  function doApAction(action_id) {
+    const loc = document.getElementById("ap-target-loc")?.value || "";
+    const target_pid = document.getElementById("ap-target-player")?.value || "";
+    socket.emit("master_ap_action", { code: currentRoom, pid: myPid, action_id, loc, target_pid });
+  }
   function sendDuel(move) { const tSel = document.getElementById("duel-target"); socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move, target_pid: tSel ? tSel.value : null }); }
   function sendIdentify() { const target_pid = document.getElementById("id-target").value, guess = document.getElementById("id-guess").value.trim(); if (!target_pid || !guess) return; socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess }); document.getElementById("id-guess").value = ""; }
   function proposeAlly() { const target_pid = document.getElementById("ally-target").value; if (!target_pid) return; socket.emit("propose_ally", { code: currentRoom, pid: myPid, target_pid }); }
@@ -667,7 +754,14 @@
     document.getElementById("ally-modal-bg").classList.remove("hidden");
   });
   socket.on("sfx", d => playSfx(d.kind));
-  socket.on("np_banner", d => showNpBanner(d.name, d.np_name));
+  socket.on("np_banner", d => showNpBanner(d.name, d.np_name, false));
+  socket.on("master_banner", d => showNpBanner(d.name, d.quote, true));
+  socket.on("bond_update", d => {
+    if (d && d.servant_name && typeof d.points === "number") {
+      servantBondPts[d.servant_name] = d.points;
+      saveLocal();
+    }
+  });
   socket.on("connect", () => { socket.emit("list_rooms"); if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); });
   socket.on("error_msg", d => showModal("提示", d.msg));
   socket.on("private_msg", d => showModal(d.title, d.body));
@@ -686,9 +780,11 @@
     const meR = d.rewards[myPid], rep = d.report || {};
     if (meR) {
       prisms += meR.gain; myGames += 1; if (meR.won) myWins += 1; myReveals += (meR.reveals || 0);
+      if (meR.bond_pts && typeof meR.bond_pts === "object") Object.assign(servantBondPts, meR.bond_pts);
       saveLocal();
     }
-    const text = `${d.winner_text}\n\n【賽後戰報】\n• 總回合數：${rep.rounds || 1} 回合\n• 本場 MVP（最高傷害）：${rep.mvp_name}（${rep.mvp_dmg} 傷）\n• 真名看破王：${rep.det_name}（${rep.det_cnt} 次）` + (meR ? `\n\n你的名次：第 ${meR.rank} 名｜獲得稜鏡：+${meR.gain}` : "");
+    const bondLine = (meR && meR.bond_gain) ? `\n• 本局羈絆成長：+${meR.bond_gain}` : "";
+    const text = `${d.winner_text}\n\n【賽後戰報】\n• 總回合數：${rep.rounds || 1} 回合\n• 本場 MVP（最高傷害）：${rep.mvp_name}（${rep.mvp_dmg} 傷）\n• 真名看破王：${rep.det_name}（${rep.det_cnt} 次）${bondLine}` + (meR ? `\n\n你的名次：第 ${meR.rank} 名｜獲得稜鏡：+${meR.gain}` : "");
     lastReportText = text;
     showModal("聖杯戰爭・終局", text, true);
   });
@@ -711,6 +807,7 @@
     if (st.me) {
       const m = st.me;
       recordDexFromMe(m);
+      const bi = getBondInfo((typeof m.bond_pts === "number") ? m.bond_pts : (servantBondPts[m.true_name] || 0));
       const masterAvatar = makeMasterAvatarHtml(m.master);
       const skillStr = (m.skill_names && m.skill_names.length) ? m.skill_names.join("、") : "無";
       document.getElementById("me-info").innerHTML = `
@@ -728,11 +825,13 @@
             <div class="small" style="line-height:1.6;"><b>詞條</b>：${m.special_skills.join("、") || "無"}</div>
           </div>
         </div>
-        <div class="grid-2">
+        <div class="grid-3">
           <div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div>
           <div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div>
+          <div><div class="small">羈絆 Lv.${bi.lv}（${bi.pts} pt${bi.nextNeed > 0 ? `・差 ${bi.nextNeed}` : '・MAX'}）</div><div class="bar-wrap"><div class="bar-bond" style="width:${bi.pct}%"></div></div></div>
         </div>
       `;
+      const ex = V3_MASTER_AP_UI[m.master.name];
       document.getElementById("me-master-info").innerHTML = `
         <div class="portrait-wrap">
           ${masterAvatar}
@@ -740,12 +839,38 @@
             <b style="color:var(--gold-bright); font-size:1.1rem;">${m.master.name}</b> <span class="small">（${m.master.series || ""}）</span>
             <div class="small" style="margin-top:4px;">被動【${m.master.passive_name}】：${m.master.passive_desc}</div>
             <div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div>
+            ${ex ? `<div class="small" style="color:#ffe49c; margin-top:4px;">專屬 AP【${ex.name}】（${ex.costTxt}）</div>` : ""}
           </div>
         </div>
       `;
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
       if (st.phase === "day") {
         document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`).join("");
+        const curAp = (typeof m.ap === "number") ? m.ap : 3;
+        document.getElementById("ap-val").textContent = String(curAp);
+        const usedMap = m.ap_used_map || {};
+        const apLocSel = document.getElementById("ap-target-loc");
+        if (apLocSel) {
+          const prevLoc = apLocSel.value;
+          apLocSel.innerHTML = `<option value="">探測目標據點（據點探測／星辰觀測用）</option>` + st.avail_locs.map(l => `<option value="${l}" ${prevLoc === l ? 'selected' : ''}>${l}</option>`).join("");
+        }
+        const apPlSel = document.getElementById("ap-target-player");
+        if (apPlSel) {
+          const prevPl = apPlSel.value;
+          apPlSel.innerHTML = `<option value="">干擾目標對手（魔術干擾用）</option>` + st.players.filter(p => p.alive && p.pid !== myPid && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}" ${prevPl === p.pid ? 'selected' : ''}>${p.name}</option>`).join("");
+        }
+        const apGrid = document.getElementById("ap-actions-grid");
+        if (apGrid) {
+          const items = [...V3_COMMON_AP_UI];
+          if (ex) items.push({ id: ex.id, name: `✦ ${ex.name}`, costTxt: ex.costTxt, ap: ex.ap, exclusive: true });
+          apGrid.innerHTML = items.map(it => {
+            const needAp = it.ap || (it.id === "heal" || it.id === "jam" ? 2 : 1);
+            const usedCnt = usedMap[it.id] || 0;
+            const limit = (it.id === "scan") ? 3 : 1;
+            const disabled = (curAp < needAp) || (usedCnt >= limit);
+            return `<button class="ap-btn ${it.exclusive ? 'exclusive' : ''}" ${disabled ? 'disabled' : ''} onclick="doApAction('${it.id}')"><span>${it.name}</span><span class="ap-cost">${it.costTxt}${usedCnt >= limit ? '（已用）' : ''}</span></button>`;
+          }).join("");
+        }
         document.getElementById("intel-btn").disabled = m.gathered_intel;
         document.getElementById("master-btn").disabled = m.master_cd > 0 || m.master_active;
         document.getElementById("id-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
@@ -767,6 +892,8 @@
       } else tWrap.classList.add("hidden");
       const madLock = !!(st.me && st.me.madness_locked_this_turn), sdLock = !!st.duel.sudden_death;
       document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}` + (sdLock ? "（突襲戰）" : "");
+      const tagsEl = document.getElementById("duel-tags");
+      if (tagsEl) tagsEl.textContent = st.duel.tags ? `戰術狀態：${st.duel.tags}` : "";
       document.getElementById("duel-desc").textContent = st.duel.picked ? "已下達指令，靜候對手……" : `遭遇對象：${st.duel.opp_name}`;
       if (st.me) document.getElementById("duel-np-btn").textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
       document.getElementById("duel-strike-btn").disabled = st.duel.picked;
