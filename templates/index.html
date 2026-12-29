@@ -79,6 +79,7 @@
     .bar-hp { background: linear-gradient(90deg, #5d1420, #b8293d); height: 100%; }
     .bar-mp { background: linear-gradient(90deg, #1d3557, #4a7db0); height: 100%; }
     .bar-bond { background: linear-gradient(90deg, #8a6d3b, #e6cf9b); height: 100%; }
+    .bar-esc { background: linear-gradient(90deg, #1f5f5b, #4ecdc4); height: 100%; }
     .item-box { background: var(--surface-2); border: 1px solid rgba(200,169,110,0.22); padding: 10px 12px; margin-bottom: 8px; font-size: 0.9rem; }
     .item-box.dead { opacity: 0.42; text-decoration: line-through; }
     .log-box { background: #0a0a0f; border: 1px solid rgba(200,169,110,0.24); padding: 10px 12px; max-height: 250px; overflow-y: auto; font-size: 0.87rem; line-height: 1.65; }
@@ -97,9 +98,22 @@
     .modal p { line-height: 1.75; font-size: 0.94rem; margin-bottom: 14px; white-space: pre-wrap; }
     .field-label { display: block; font-size: 0.82rem; color: var(--gold); margin-bottom: 4px; }
     .field-input { width: 100%; margin-bottom: 12px; }
+
+    /* 醒目天氣橫條 */
+    .weather-strip { margin-top: 10px; padding: 9px 12px; border-radius: 6px; border: 1px solid var(--gold-dim); background: rgba(20,20,30,0.92); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .weather-strip.w-clear { border-color: #7ab8ff; background: linear-gradient(90deg, rgba(22,42,74,0.9), rgba(14,18,28,0.92)); }
+    .weather-strip.w-fog   { border-color: #b8c2cc; background: linear-gradient(90deg, rgba(64,74,84,0.9), rgba(20,24,30,0.92)); }
+    .weather-strip.w-mud   { border-color: #e05a6d; background: linear-gradient(90deg, rgba(110,20,34,0.92), rgba(28,12,18,0.94)); }
+    .weather-strip.w-dry   { border-color: #f0b45c; background: linear-gradient(90deg, rgba(102,68,20,0.92), rgba(26,18,12,0.94)); }
+    .weather-strip .w-title { font-weight: 700; font-size: 0.96rem; color: #fff6e0; white-space: nowrap; }
+    .weather-strip .w-desc  { font-size: 0.84rem; color: #f0e8d5; line-height: 1.45; }
+
+    /* 隱藏的 YouTube 背景音樂播放器 */
+    #yt-bgm-wrap { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0.001; pointer-events: none; bottom: 0; right: 0; z-index: -1; }
   </style>
 </head>
 <body>
+<div id="yt-bgm-wrap"><div id="yt-bgm-player"></div></div>
 <div class="fuyuki-bg"><div class="fuyuki-bg-img"></div></div>
 <div class="magic-circle"></div>
 
@@ -119,6 +133,7 @@
       </div>
     </div>
     <div class="row">
+      <button class="btn-dark" id="bgm-toggle-btn" onclick="toggleBgm()">🎵 音樂：開</button>
       <button class="btn-dark" id="sfx-toggle-btn" onclick="toggleSfx()">🔊 音效：開</button>
     </div>
   </div>
@@ -192,12 +207,16 @@
           <span class="tag" id="weather-badge" title="天候狀態">🌤️ 晴朗之夜</span>
         </div>
         <div class="row">
-          <button class="btn-dark" onclick="toggleSfx()" id="sfx-game-btn">🔊</button>
+          <button class="btn-dark" onclick="toggleBgm()" id="bgm-game-btn" title="背景音樂">🎵</button>
+          <button class="btn-dark" onclick="toggleSfx()" id="sfx-game-btn" title="音效">🔊</button>
           <button class="btn-dark" onclick="backToLobby()">← 返回</button>
           <button class="btn-dark" onclick="copyRoomLink()">複製房號</button>
         </div>
       </div>
-      <div class="small" id="weather-desc" style="margin-top:6px;"></div>
+      <div id="weather-strip" class="weather-strip w-clear">
+        <span class="w-title" id="weather-strip-title">🌤️ 晴朗之夜</span>
+        <span class="w-desc" id="weather-desc">魔力流通穩定，無特殊環境效果。</span>
+      </div>
     </div>
 
     <div id="waiting-panel" class="panel hidden">
@@ -361,6 +380,82 @@
     Ruler: "維護聖杯秩序的公正裁定者。",
     Avenger: "背負宿怨與黑焰的復仇之靈。",
   };
+
+  // === YouTube 背景音樂播放清單控制 ===
+  const BGM_VIDEO_ID = "hsEhV8AiDp4";
+  const BGM_PLAYLIST_ID = "PLstypouXozsEjr6HtPe_dOgWIUTG15YKe";
+  const BGM_START_INDEX = 8; // 播放清單第 9 首（0 起算）
+  let bgmEnabled = (localStorage.getItem("hgw_bgm") !== "0");
+  let ytPlayer = null;
+  let ytReady = false;
+  let bgmPendingPlay = false;
+
+  (function loadYtApi() {
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(tag);
+  })();
+
+  window.onYouTubeIframeAPIReady = function () {
+    ytPlayer = new YT.Player("yt-bgm-player", {
+      height: "1",
+      width: "1",
+      videoId: BGM_VIDEO_ID,
+      playerVars: {
+        autoplay: 0,
+        controls: 0,
+        loop: 1,
+        listType: "playlist",
+        list: BGM_PLAYLIST_ID,
+        index: BGM_START_INDEX,
+        playsinline: 1,
+        origin: window.location.origin,
+      },
+      events: {
+        onReady: function (e) {
+          ytReady = true;
+          try { e.target.setVolume(38); } catch (err) {}
+          if (bgmEnabled && bgmPendingPlay) {
+            bgmPendingPlay = false;
+            try { e.target.playVideo(); } catch (err) {}
+          }
+        },
+        onStateChange: function (e) {
+          if (e.data === YT.PlayerState.ENDED && bgmEnabled && ytPlayer) {
+            try { ytPlayer.nextVideo(); } catch (err) {}
+          }
+        }
+      }
+    });
+  };
+
+  function startBgmIfAllowed() {
+    if (!bgmEnabled) return;
+    if (ytReady && ytPlayer && typeof ytPlayer.playVideo === "function") {
+      try { ytPlayer.playVideo(); } catch (err) {}
+    } else {
+      bgmPendingPlay = true;
+    }
+  }
+
+  function updateBgmButtons() {
+    const btn1 = document.getElementById("bgm-toggle-btn");
+    const btn2 = document.getElementById("bgm-game-btn");
+    if (btn1) btn1.textContent = bgmEnabled ? "🎵 音樂：開" : "🔇 音樂：關";
+    if (btn2) btn2.textContent = bgmEnabled ? "🎵" : "🔇";
+  }
+
+  function toggleBgm() {
+    bgmEnabled = !bgmEnabled;
+    localStorage.setItem("hgw_bgm", bgmEnabled ? "1" : "0");
+    updateBgmButtons();
+    if (bgmEnabled) {
+      startBgmIfAllowed();
+    } else if (ytReady && ytPlayer && typeof ytPlayer.pauseVideo === "function") {
+      try { ytPlayer.pauseVideo(); } catch (err) {}
+    }
+  }
+  updateBgmButtons();
 
   // V3.0 跨局羈絆門檻
   const V3_BOND_THRESHOLDS = [
@@ -795,7 +890,12 @@
     document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
     const wIcon = { clear: "🌤️", fog: "🌫️", mud: "🩸", dry: "💧" }[st.weather] || "🌤️";
     document.getElementById("weather-badge").textContent = `${wIcon} ${st.weather_name || "晴朗之夜"}`;
-    document.getElementById("weather-desc").textContent = st.weather_desc ? `地脈狀態：${st.weather_desc}` : "";
+    document.getElementById("weather-desc").textContent = st.weather_desc || "魔力流通穩定，無特殊環境效果。";
+    const ws = document.getElementById("weather-strip");
+    if (ws) {
+      ws.className = `weather-strip w-${st.weather || "clear"}`;
+      document.getElementById("weather-strip-title").textContent = `${wIcon} 今日天候：${st.weather_name || "晴朗之夜"}`;
+    }
     document.getElementById("disband-btn")?.classList.toggle("hidden", st.host_pid !== myPid);
     const show = (id, cond) => document.getElementById(id).classList.toggle("hidden", !cond);
     show("waiting-panel", st.phase === "lobby"); show("equip-panel", st.phase === "equip" && st.me && !st.me.mystic_code);
@@ -825,10 +925,11 @@
             <div class="small" style="line-height:1.6;"><b>詞條</b>：${m.special_skills.join("、") || "無"}</div>
           </div>
         </div>
-        <div class="grid-3">
+        <div class="grid-2" style="gap: 10px 14px;">
           <div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div>
           <div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div>
           <div><div class="small">羈絆 Lv.${bi.lv}（${bi.pts} pt${bi.nextNeed > 0 ? `・差 ${bi.nextNeed}` : '・MAX'}）</div><div class="bar-wrap"><div class="bar-bond" style="width:${bi.pct}%"></div></div></div>
+          <div><div class="small">撤退（逃跑）率 ${m.escape_rate}%/90%</div><div class="bar-wrap"><div class="bar-esc" style="width:${Math.min(100, Math.round((m.escape_rate/90)*100))}%"></div></div></div>
         </div>
       `;
       const ex = V3_MASTER_AP_UI[m.master.name];
@@ -921,7 +1022,13 @@
     document.getElementById("title-avatar-char").textContent = (myName && myName.trim()) ? myName.trim().charAt(0) : "御";
   }
   syncTitleHud();
-  function enterLobbyFromTitle() { const ts = document.getElementById("title-screen"); if (!ts) return; ts.style.opacity = "0"; setTimeout(() => ts.classList.add("hidden"), 420); }
+  function enterLobbyFromTitle() {
+    startBgmIfAllowed();
+    const ts = document.getElementById("title-screen");
+    if (!ts) return;
+    ts.style.opacity = "0";
+    setTimeout(() => ts.classList.add("hidden"), 420);
+  }
   function enterLobbyAndOpen(target) { enterLobbyFromTitle(); if (target === "masters") toggleMasters(); else if (target === "shop") toggleShop(); else if (target === "dex") toggleDex(); }
 </script>
 </body>
