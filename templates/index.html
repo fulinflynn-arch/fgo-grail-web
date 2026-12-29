@@ -154,7 +154,7 @@
         <button class="btn-dark" onclick="openTransferModal()">帳號引繼碼</button>
       </div>
     </div>
-    <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（一般 {{ relic_price }} ／ 羈絆 300 ／ 至高 500 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
+    <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（一般 {{ relic_price }} ／ 羈絆 300 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
     <div id="master-dex-card" class="panel hidden"><h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2><div id="master-dex-list" class="grid-2"></div></div>
     <div class="panel"><h2>III. 觀測中的聖杯戰爭</h2><div id="room-list"><p class="small">此刻寂靜無聲。</p></div></div>
   </section>
@@ -434,8 +434,8 @@
       const owned = ownedRelics.includes(r.id);
       const div = document.createElement("div");
       div.className = "item-box";
-      if (price >= 500) div.style.borderColor = "#ffd700";
-      div.innerHTML = `<b style="color:${price >= 500 ? '#ffe98a' : 'var(--gold-bright)'}">${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
+      if (price >= 300) div.style.borderColor = "rgba(230,207,155,0.65)";
+      div.innerHTML = `<b style="color:${price >= 300 ? '#ffe98a' : 'var(--gold-bright)'}">${r.name}</b><div class="small" style="margin:4px 0 8px;">${r.desc}</div>`;
       const btn = document.createElement("button");
       btn.textContent = owned ? "已持有" : `購入（${price} 稜鏡）`;
       btn.disabled = owned;
