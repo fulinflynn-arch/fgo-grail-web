@@ -118,6 +118,7 @@
   <div class="title-bottom-nav">
     <button class="title-nav-btn" onclick="enterLobbyFromTitle()"><span class="en">SUMMON</span><span class="zh">開啟儀式</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('masters')"><span class="en">MASTERS</span><span class="zh">御主圖鑑</span></button>
+    <button class="title-nav-btn" onclick="enterLobbyAndOpen('dex')"><span class="en">ARCHIVE</span><span class="zh">英靈羈絆</span></button>
     <button class="title-nav-btn" onclick="enterLobbyAndOpen('shop')"><span class="en">SHOP</span><span class="zh">聖遺物工房</span></button>
     <button class="title-nav-btn" onclick="openTransferModal()"><span class="en">ACCOUNT</span><span class="zh">帳號引繼</span></button>
   </div>
@@ -140,7 +141,8 @@
       <h2>I. 御主契約與召喚儀式</h2>
       <div class="row" style="margin-bottom: 14px;">
         <input id="player-name" type="text" placeholder="請刻下御主之名" maxlength="16" style="flex:1; min-width:160px;" />
-        <span class="tag tag-creator" id="lobby-title-badge">【見習御主】</span>
+        <select id="title-select" onchange="selectTitle(this.value)" style="max-width:180px;"></select>
+        <span class="tag tag-creator hidden" id="lobby-title-badge">【見習御主】</span>
         <span class="tag">魔力稜鏡：<span id="prism-count">100</span></span>
         <select id="relic-select" onchange="selectedRelic = this.value"><option value="">不攜帶聖遺物</option></select>
       </div>
@@ -151,11 +153,21 @@
         <button class="btn-gold" onclick="joinRoom()">應召入局</button>
         <button class="btn-dark" onclick="toggleShop()">聖遺物工房</button>
         <button class="btn-dark" onclick="toggleMasters()">御主圖鑑</button>
+        <button class="btn-dark" onclick="toggleDex()">英靈／羈絆圖鑑</button>
         <button class="btn-dark" onclick="openTransferModal()">帳號引繼碼</button>
       </div>
     </div>
     <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（一般 {{ relic_price }} ／ 羈絆 300 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
     <div id="master-dex-card" class="panel hidden"><h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2><div id="master-dex-list" class="grid-2"></div></div>
+    <div id="dex-card" class="panel hidden">
+      <h2>II. 英靈與羈絆圖鑑</h2>
+      <div class="tab-bar">
+        <button id="dex-tab-servant" class="tab-btn active" onclick="switchDexTab('servant')">⚔️ 英靈圖鑑 (<span id="dex-srv-cnt">0</span>/<span id="dex-srv-total">0</span>)</button>
+        <button id="dex-tab-bond" class="tab-btn" onclick="switchDexTab('bond')">🤝 御主羈絆 (<span id="dex-bond-cnt">0</span>/{{ bond_pool | length }})</button>
+      </div>
+      <div id="dex-servant-list" class="grid-2" style="max-height:420px; overflow-y:auto;"></div>
+      <div id="dex-bond-list" class="grid-2 hidden" style="max-height:420px; overflow-y:auto;"></div>
+    </div>
     <div class="panel"><h2>III. 觀測中的聖杯戰爭</h2><div id="room-list"><p class="small">此刻寂靜無聲。</p></div></div>
   </section>
 
@@ -166,6 +178,7 @@
           <span class="tag">房號：<b id="room-code">----</b></span>
           <span class="tag tag-crimson" id="phase-badge">待機中</span>
           <span class="tag" id="round-badge">第 1 回合</span>
+          <span class="tag" id="weather-badge" title="天候狀態">🌤️ 晴朗之夜</span>
         </div>
         <div class="row">
           <button class="btn-dark" onclick="toggleSfx()" id="sfx-game-btn">🔊</button>
@@ -173,6 +186,7 @@
           <button class="btn-dark" onclick="copyRoomLink()">複製房號</button>
         </div>
       </div>
+      <div class="small" id="weather-desc" style="margin-top:6px;"></div>
     </div>
 
     <div id="waiting-panel" class="panel hidden">
@@ -221,10 +235,19 @@
         <button class="btn-crimson" onclick="useSeal('buff')">令咒：傷害 ×2</button>
         <button class="btn-crimson" onclick="useSeal('esc')">令咒：強制撤離</button>
       </div>
-      <div class="row">
+      <div class="row" style="margin-bottom:10px;">
         <select id="id-target"></select>
         <input id="id-guess" type="text" placeholder="輸入真名、外號或寶具名" style="flex:1; min-width:150px;" />
         <button class="btn-crimson" onclick="sendIdentify()">真名看破</button>
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <select id="ally-target"></select>
+        <button class="btn-gold" onclick="proposeAlly()">🤝 邀請同盟</button>
+        <button class="btn-crimson" onclick="betrayAlly()">🗡️ 背叛突襲</button>
+      </div>
+      <div class="row">
+        <input id="anon-input" type="text" placeholder="匿名廣播內容（每回合限 1 次，耗 10 MP）" maxlength="80" style="flex:1; min-width:180px;" />
+        <button class="btn-dark" onclick="sendAnonBroadcast()">🎭 發送匿名訊息</button>
       </div>
     </div>
 
@@ -256,6 +279,17 @@
   </div>
 </div>
 
+<div id="ally-modal-bg" class="modal-bg hidden">
+  <div class="modal">
+    <h3>🤝 同盟邀請</h3>
+    <p id="ally-modal-body"></p>
+    <div class="row" style="justify-content:flex-end;">
+      <button class="btn-dark" onclick="respondAlly(false)">拒絕</button>
+      <button class="btn-gold" onclick="respondAlly(true)">結盟（2 回合）</button>
+    </div>
+  </div>
+</div>
+
 <div id="transfer-modal-bg" class="modal-bg hidden" onclick="closeTransferModal()">
   <div class="modal" onclick="event.stopPropagation()">
     <h3>🔑 帳號存檔與引繼碼</h3>
@@ -283,6 +317,10 @@
   const RELIC_POOL = {{ relic_pool | tojson }};
   const RELIC_PRICE = {{ relic_price }};
   const MASTER_POOL = {{ master_pool | tojson }};
+  const BOND_POOL = {{ bond_pool | tojson }};
+  const SERVANT_TOTAL = {{ servant_total | default(0) }};
+  const ALL_SERVANTS = {{ all_servants | default([]) | tojson }};
+  const ALL_TITLES = {{ all_titles | default(["【見習御主】"]) | tojson }};
   const socket = io({ transports: ["websocket", "polling"], reconnection: true });
 
   let myPid = localStorage.getItem("hgw_pid") || ("P_" + Math.random().toString(36).slice(2, 10));
@@ -294,11 +332,15 @@
   let myGames = parseInt(localStorage.getItem("hgw_games") || "0", 10);
   let myReveals = parseInt(localStorage.getItem("hgw_reveals") || "0", 10);
   let ownedRelics = JSON.parse(localStorage.getItem("hgw_relics") || "[]");
+  let unlockedServants = JSON.parse(localStorage.getItem("hgw_dex_servants") || "[]");
+  let unlockedBonds = JSON.parse(localStorage.getItem("hgw_dex_bonds") || "[]");
   let transferCode = localStorage.getItem("hgw_transfer_code") || "";
+  let isCreatorAcc = (localStorage.getItem("hgw_is_creator") === "1" || myTitle === "【聖杯管理人】");
   let sfxEnabled = (localStorage.getItem("hgw_sfx") !== "0");
   let selectedRelic = "", currentRoom = localStorage.getItem("hgw_room") || null;
   let currentDuelId = null, currentPhase = "lobby", activeMeTab = "servant";
   let lastChatLen = -1, lastLogLen = -1, lastReportText = "";
+  let pendingAllyFrom = null;
 
   function makeMasterAvatarHtml(master) {
     if (!master) return `<div class="master-badge-avatar">御</div>`;
@@ -339,6 +381,45 @@
     setTimeout(() => b.classList.remove("show"), 2600);
   }
 
+  function getUnlockedTitles() {
+    if (isCreatorAcc) return ALL_TITLES.slice();
+    const dexCnt = unlockedServants.length;
+    const bondCnt = unlockedBonds.length;
+    const list = ["【見習御主】"];
+    if (myGames >= 1) list.push("【初陣的御主】");
+    if (myGames >= 10) list.push("【魔術協會的常客】");
+    if (myGames >= 25) list.push("【時鐘塔的講師】");
+    if (myGames >= 50) list.push("【根源的追求者】");
+    if (myWins >= 3) list.push("【歷戰的魔術師】");
+    if (myWins >= 5) list.push("【冬木的生存者】");
+    if (myWins >= 10) list.push("【常勝之王】");
+    if (myWins >= 20) list.push("【冠位御主】");
+    if (myWins >= 35) list.push("【聖杯的寵兒】");
+    if (myReveals >= 5) list.push("【秘匿觀測者】");
+    if (myReveals >= 15) list.push("【冠位情報師】");
+    if (myReveals >= 30) list.push("【千里眼・EX】");
+    if (myReveals >= 50) list.push("【梅林的真傳】");
+    if (dexCnt >= 10) list.push("【英靈召喚師】");
+    if (dexCnt >= 30) list.push("【迦勒底的紀錄者】");
+    if (bondCnt >= 3) list.push("【命定的契約者】");
+    return list;
+  }
+
+  function renderTitleSelect() {
+    const sel = document.getElementById("title-select");
+    if (!sel) return;
+    const unlocked = getUnlockedTitles();
+    if (!unlocked.includes(myTitle)) unlocked.push(myTitle);
+    sel.innerHTML = unlocked.map(t => `<option value="${t}" ${t === myTitle ? 'selected' : ''}>${t}</option>`).join("");
+  }
+
+  function selectTitle(val) {
+    myTitle = val;
+    localStorage.setItem("hgw_title", myTitle);
+    document.getElementById("lobby-title-badge").textContent = myTitle;
+    syncTitleHud();
+  }
+
   function saveLocal() {
     localStorage.setItem("hgw_name", myName);
     localStorage.setItem("hgw_title", myTitle);
@@ -347,11 +428,13 @@
     localStorage.setItem("hgw_games", String(myGames));
     localStorage.setItem("hgw_reveals", String(myReveals));
     localStorage.setItem("hgw_relics", JSON.stringify(ownedRelics));
+    localStorage.setItem("hgw_is_creator", isCreatorAcc ? "1" : "0");
     if (transferCode) localStorage.setItem("hgw_transfer_code", transferCode);
     document.getElementById("prism-count").textContent = prisms;
     document.getElementById("lobby-title-badge").textContent = myTitle;
     document.getElementById("player-name").value = myName;
     syncTitleHud();
+    renderTitleSelect();
   }
   saveLocal();
 
@@ -378,6 +461,7 @@
     transferCode = res.code;
     const d = res.data || {};
     if (d.name) myName = d.name;
+    if (d.is_creator) isCreatorAcc = true;
     if (d.title) myTitle = d.title;
     if (typeof d.prisms === "number") prisms = d.prisms;
     if (typeof d.wins === "number") myWins = d.wins;
@@ -386,6 +470,7 @@
     if (Array.isArray(d.relics)) ownedRelics = d.relics;
     saveLocal(); renderRelicSelect();
     if (!document.getElementById("shop-card").classList.contains("hidden")) renderShop();
+    if (!document.getElementById("dex-card").classList.contains("hidden")) renderDex();
     closeTransferModal(); showModal(res.mode === "save" ? "存檔成功" : "繼承成功", res.msg);
   });
 
@@ -413,6 +498,66 @@
   function copyReportText() { navigator.clipboard?.writeText(lastReportText); }
   function toggleShop() { const el = document.getElementById("shop-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderShop(); }
   function toggleMasters() { const el = document.getElementById("master-dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderMasterDex(); }
+  function toggleDex() { const el = document.getElementById("dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderDex(); }
+  function switchDexTab(tab) {
+    document.getElementById("dex-tab-servant").classList.toggle("active", tab === "servant");
+    document.getElementById("dex-tab-bond").classList.toggle("active", tab === "bond");
+    document.getElementById("dex-servant-list").classList.toggle("hidden", tab !== "servant");
+    document.getElementById("dex-bond-list").classList.toggle("hidden", tab !== "bond");
+  }
+  function renderDex() {
+    const listToShow = isCreatorAcc ? ALL_SERVANTS : unlockedServants;
+    document.getElementById("dex-srv-cnt").textContent = isCreatorAcc ? (SERVANT_TOTAL || ALL_SERVANTS.length) : unlockedServants.length;
+    document.getElementById("dex-srv-total").textContent = SERVANT_TOTAL || ALL_SERVANTS.length || "?";
+    document.getElementById("dex-bond-cnt").textContent = isCreatorAcc ? BOND_POOL.length : unlockedBonds.length;
+
+    const srvWrap = document.getElementById("dex-servant-list");
+    srvWrap.innerHTML = listToShow.length
+      ? listToShow.map(s => `
+          <div class="item-box row" style="align-items:center;">
+            ${s.art ? `<img class="face-icon" src="${s.art}" />` : `<div class="master-badge-avatar" style="width:40px;height:40px;">${(s.name||'?').charAt(0)}</div>`}
+            <div>
+              <b style="color:var(--gold-bright)">${"★".repeat(s.rarity || 4)} ${s.name}</b>
+              <div class="small">${s.cls}</div>
+            </div>
+          </div>`).join("")
+      : `<p class="small">尚未召喚過任何英靈，開始一局聖杯戰爭來解鎖圖鑑吧！</p>`;
+
+    const bondWrap = document.getElementById("dex-bond-list");
+    bondWrap.innerHTML = BOND_POOL.map(b => {
+      const has = isCreatorAcc || unlockedBonds.includes(b.id);
+      return `
+        <div class="item-box" style="opacity:${has ? 1 : 0.45}; border-color:${has ? 'rgba(230,207,155,0.65)' : ''};">
+          <b style="color:${has ? '#ffe98a' : 'var(--muted)'}">${has ? '✅' : '🔒'} ${b.name}</b>
+          <div class="small" style="margin-top:4px;">${has ? b.desc : '尚未在對局中觸發此羈絆組合'}</div>
+        </div>`;
+    }).join("");
+  }
+
+  function recordDexFromMe(m) {
+    if (!m || !m.true_name) return;
+    let changed = false;
+    if (!unlockedServants.some(s => s.name === m.true_name && s.cls === m.servant_class)) {
+      unlockedServants.push({ name: m.true_name, cls: m.servant_class, rarity: m.rarity, art: m.art_url || "" });
+      changed = true;
+    }
+    if (m.master && m.master.id) {
+      BOND_POOL.forEach(b => {
+        if (b.master_id === m.master.id && (b.keywords || []).some(k => m.true_name.includes(k))) {
+          if (!unlockedBonds.includes(b.id)) {
+            unlockedBonds.push(b.id);
+            changed = true;
+          }
+        }
+      });
+    }
+    if (changed) {
+      localStorage.setItem("hgw_dex_servants", JSON.stringify(unlockedServants));
+      localStorage.setItem("hgw_dex_bonds", JSON.stringify(unlockedBonds));
+      renderTitleSelect();
+    }
+  }
+
   function renderMasterDex() {
     document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => `
       <div class="item-box">
@@ -462,8 +607,17 @@
   function useSeal(seal_type) { socket.emit("use_seal", { code: currentRoom, pid: myPid, seal_type }); }
   function sendDuel(move) { const tSel = document.getElementById("duel-target"); socket.emit("duel_move", { code: currentRoom, pid: myPid, duel_id: currentDuelId, move, target_pid: tSel ? tSel.value : null }); }
   function sendIdentify() { const target_pid = document.getElementById("id-target").value, guess = document.getElementById("id-guess").value.trim(); if (!target_pid || !guess) return; socket.emit("identify", { code: currentRoom, pid: myPid, target_pid, guess }); document.getElementById("id-guess").value = ""; }
+  function proposeAlly() { const target_pid = document.getElementById("ally-target").value; if (!target_pid) return; socket.emit("propose_ally", { code: currentRoom, pid: myPid, target_pid }); }
+  function betrayAlly() { const target_pid = document.getElementById("ally-target").value; if (!target_pid) return; socket.emit("betray_ally", { code: currentRoom, pid: myPid, target_pid }); }
+  function respondAlly(accept) { document.getElementById("ally-modal-bg").classList.add("hidden"); if (pendingAllyFrom) { socket.emit("respond_ally", { code: currentRoom, pid: myPid, from_pid: pendingAllyFrom, accept }); pendingAllyFrom = null; } }
+  function sendAnonBroadcast() { const inp = document.getElementById("anon-input"), text = (inp.value || "").trim(); if (!text) return; socket.emit("anon_broadcast", { code: currentRoom, pid: myPid, text }); inp.value = ""; }
   function copyRoomLink() { navigator.clipboard?.writeText(currentRoom); showModal("已複製房號", `房號：${currentRoom}`); }
 
+  socket.on("ally_invite", d => {
+    pendingAllyFrom = d.from_pid;
+    document.getElementById("ally-modal-body").textContent = `${d.from_name} 邀請你締結「臨時同盟」（持續 2 回合，期間同據點不互打且可看見彼此 HP/MP）。`;
+    document.getElementById("ally-modal-bg").classList.remove("hidden");
+  });
   socket.on("sfx", d => playSfx(d.kind));
   socket.on("np_banner", d => showNpBanner(d.name, d.np_name));
   socket.on("connect", () => { socket.emit("list_rooms"); if (currentRoom) socket.emit("rejoin_room", { code: currentRoom, pid: myPid }); });
@@ -495,6 +649,9 @@
     currentPhase = st.phase;
     document.getElementById("phase-badge").textContent = { lobby: "待機中", equip: "禮裝擇定", day: "白晝", night: "黑夜", combat: "遭遇戰", ended: "終局" }[st.phase] || st.phase;
     document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
+    const wIcon = { clear: "🌤️", fog: "🌫️", mud: "🩸", dry: "💧" }[st.weather] || "🌤️";
+    document.getElementById("weather-badge").textContent = `${wIcon} ${st.weather_name || "晴朗之夜"}`;
+    document.getElementById("weather-desc").textContent = st.weather_desc ? `地脈狀態：${st.weather_desc}` : "";
     document.getElementById("disband-btn")?.classList.toggle("hidden", st.host_pid !== myPid);
     const show = (id, cond) => document.getElementById(id).classList.toggle("hidden", !cond);
     show("waiting-panel", st.phase === "lobby"); show("equip-panel", st.phase === "equip" && st.me && !st.me.mystic_code);
@@ -505,7 +662,9 @@
     }
     if (st.me) {
       const m = st.me;
+      recordDexFromMe(m);
       const masterAvatar = makeMasterAvatarHtml(m.master);
+      const skillStr = (m.skill_names && m.skill_names.length) ? m.skill_names.join("、") : "無";
       document.getElementById("me-info").innerHTML = `
         <div class="portrait-wrap">
           ${m.art_url ? `<img class="servant-art" src="${m.art_url}" />` : ""}
@@ -517,7 +676,8 @@
                 <div class="small">御主：${m.master.name}｜寶具：《${m.np_name}》（-${m.np_cost} MP）</div>
               </div>
             </div>
-            <div class="small" style="line-height:1.6;">詞條：${m.special_skills.join("、") || "無"}</div>
+            <div class="small" style="line-height:1.6;"><b>固有技能</b>：${skillStr}</div>
+            <div class="small" style="line-height:1.6;"><b>詞條</b>：${m.special_skills.join("、") || "無"}</div>
           </div>
         </div>
         <div class="grid-2">
@@ -541,6 +701,7 @@
         document.getElementById("intel-btn").disabled = m.gathered_intel;
         document.getElementById("master-btn").disabled = m.master_cd > 0 || m.master_active;
         document.getElementById("id-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
+        document.getElementById("ally-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
       }
       if (st.phase === "night") {
         const inChurch = m.location === (st.church_name || "冬木教會") && st.church_safe;
@@ -554,7 +715,7 @@
       const tWrap = document.getElementById("duel-target-wrap"), tSel = document.getElementById("duel-target");
       if (st.duel.opponents && st.duel.opponents.length >= 2) {
         tWrap.classList.remove("hidden");
-        tSel.innerHTML = st.duel.opponents.map(o => `<option value="${o.pid}">${o.name}（HP ${o.hp}）</option>`).join("");
+        tSel.innerHTML = st.duel.opponents.map(o => `<option value="${o.pid}">${o.name}（HP ${o.hp === null ? '??' : o.hp}）</option>`).join("");
       } else tWrap.classList.add("hidden");
       const madLock = !!(st.me && st.me.madness_locked_this_turn), sdLock = !!st.duel.sudden_death;
       document.getElementById("duel-title").textContent = `夜間遭遇戰｜${st.duel.loc}` + (sdLock ? "（突襲戰）" : "");
@@ -566,7 +727,11 @@
       document.getElementById("duel-flee-btn").disabled = st.duel.picked || madLock;
       document.getElementById("duel-np-btn").disabled = st.duel.picked || sdLock;
     }
-    document.getElementById("players-list").innerHTML = st.players.map(p => `<div class="item-box ${p.alive ? '' : 'dead'}"><span class="tag tag-creator">${p.title || ''}</span> <b style="color:var(--gold-bright)">${p.name}</b>｜御主：${p.master_name}<div class="small">HP ${p.hp}/${p.max_hp}｜MP ${p.mp}/${p.max_mp}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div>`).join("");
+    document.getElementById("players-list").innerHTML = st.players.map(p => {
+      const hpTxt = (p.hp === null || p.hp === undefined) ? "??/??" : `${p.hp}/${p.max_hp}`;
+      const mpTxt = (p.mp === null || p.mp === undefined) ? "??/??" : `${p.mp}/${p.max_mp}`;
+      return `<div class="item-box ${p.alive ? '' : 'dead'}"><span class="tag tag-creator">${p.title || ''}</span> <b style="color:var(--gold-bright)">${p.name}</b>｜御主：${p.master_name}<div class="small">HP ${hpTxt}｜MP ${mpTxt}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div>`;
+    }).join("");
     const lb = document.getElementById("log-box");
     if (lb && st.logs && st.logs.length !== lastLogLen) { lastLogLen = st.logs.length; lb.innerHTML = st.logs.map(l => `<div class="log-line log-${l.kind}">${l.text}</div>`).join(""); lb.scrollTop = lb.scrollHeight; }
   });
@@ -582,7 +747,7 @@
   }
   syncTitleHud();
   function enterLobbyFromTitle() { const ts = document.getElementById("title-screen"); if (!ts) return; ts.style.opacity = "0"; setTimeout(() => ts.classList.add("hidden"), 420); }
-  function enterLobbyAndOpen(target) { enterLobbyFromTitle(); if (target === "masters") toggleMasters(); else if (target === "shop") toggleShop(); }
+  function enterLobbyAndOpen(target) { enterLobbyFromTitle(); if (target === "masters") toggleMasters(); else if (target === "shop") toggleShop(); else if (target === "dex") toggleDex(); }
 </script>
 </body>
 </html>
