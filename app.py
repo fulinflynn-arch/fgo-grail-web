@@ -1667,11 +1667,12 @@ def on_rejoin_room(data):
 def on_create_room(data):
     name, pid, code = (data.get("name") or "無名御主").strip()[:16], data.get("pid") or request.sid, gen_code()
     title = (data.get("title") or "").strip()[:20]
+    pref_master = (data.get("preferred_master") or "").strip() if title == CREATOR_TITLE else ""
     mode = "team7v7" if data.get("mode") == "team7v7" else "ffa"
     ROOMS[code] = {
         "code": code, "mode": mode, "max_players": 14 if mode == "team7v7" else 7,
         "host_pid": pid, "host_name": name,
-        "members": [{"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "team": "red" if mode == "team7v7" else None, "bond_pts": data.get("bond_pts") or {}}],
+        "members": [{"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "preferred_master": pref_master, "team": "red" if mode == "team7v7" else None, "bond_pts": data.get("bond_pts") or {}}],
         "states": {}, "started": False, "phase": "lobby", "round_num": 1,
         "weather": "clear", "alliances": [], "betrayers": set(), "anon_used": set(),
         "blocked_locations": set(), "elim_order": [], "duels": [], "chats": [],
@@ -1685,16 +1686,17 @@ def on_create_room(data):
 def on_join_room(data):
     code, name, pid = (data.get("code") or "").strip().upper(), (data.get("name") or "無名御主").strip()[:16], data.get("pid") or request.sid
     title = (data.get("title") or "").strip()[:20]
+    pref_master = (data.get("preferred_master") or "").strip() if title == CREATOR_TITLE else ""
     r = ROOMS.get(code)
     if not r: return emit("error_msg", {"msg": "找不到該結界房間。"})
     existing = next((m for m in r["members"] if m["pid"] == pid), None)
     if existing:
-        existing["sid"], existing["name"], existing["title"] = request.sid, name, title
+        existing["sid"], existing["name"], existing["title"], existing["preferred_master"] = request.sid, name, title, pref_master
         SID_TO_ROOM[request.sid] = (code, pid); join_room(code)
         emit("joined_room", {"code": code, "pid": pid}); emit_lobby_list(); sync_room(code); return
     if r["started"] or len(r["members"]) >= r.get("max_players", 7): return emit("error_msg", {"msg": "該房間已滿人或已開戰。"})
     team = ("red" if sum(1 for x in r["members"] if x.get("team") == "red") <= sum(1 for x in r["members"] if x.get("team") == "black") else "black") if r.get("mode") == "team7v7" else None
-    r["members"].append({"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "team": team, "bond_pts": data.get("bond_pts") or {}})
+    r["members"].append({"pid": pid, "name": name, "title": title, "sid": request.sid, "is_ai": False, "relic": data.get("relic"), "preferred_master": pref_master, "team": team, "bond_pts": data.get("bond_pts") or {}})
     add_log(code, f"⚔️ {title}{name} 加入了聖杯戰爭！", "info")
     SID_TO_ROOM[request.sid] = (code, pid); join_room(code)
     emit("joined_room", {"code": code, "pid": pid}); emit_lobby_list(); sync_room(code)
@@ -1735,8 +1737,11 @@ def on_start_game(data):
         rel = relic_by_id.get(m.get("relic") or "")
         avail_masters = [md for md in MASTER_POOL if md["id"] not in used_master_ids] or list(MASTER_POOL)
         target_mid = rel.get("master_id") if rel else None
+        pref_mid = m.get("preferred_master") or ""
         master_data = None
-        if target_mid and random.random() < rel.get("master_rate", 0.55):
+        if pref_mid and m.get("title") == CREATOR_TITLE:
+            master_data = next((md for md in avail_masters if md["id"] == pref_mid), None)
+        if not master_data and target_mid and random.random() < rel.get("master_rate", 0.55):
             master_data = next((md for md in avail_masters if md["id"] == target_mid), None)
         if not master_data: master_data = random.choice(avail_masters)
         used_master_ids.add(master_data["id"])
