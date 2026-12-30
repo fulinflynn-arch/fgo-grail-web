@@ -112,6 +112,29 @@
 
     /* 隱藏的 YouTube 背景音樂播放器 */
     #yt-bgm-wrap { position: fixed; width: 1px; height: 1px; overflow: hidden; opacity: 0.001; pointer-events: none; bottom: 0; right: 0; z-index: -1; }
+
+    /* === 英靈圖鑑大改版 === */
+    .dex-progress-wrap { margin-bottom: 12px; }
+    .dex-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .dex-controls input { flex: 1; min-width: 150px; padding: 7px 10px; font-size: 0.85rem; }
+    .dex-controls select { padding: 7px 10px; font-size: 0.85rem; }
+    .dex-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-height: 520px; overflow-y: auto; padding-right: 4px; }
+    @media (max-width: 720px) { .dex-grid { grid-template-columns: repeat(2, 1fr); } }
+    .srv-card { background: var(--surface-2); border: 1.5px solid #8c96a6; border-radius: 6px; overflow: hidden; cursor: pointer; transition: transform 0.18s ease, box-shadow 0.18s ease; display: flex; flex-direction: column; }
+    .srv-card:hover { transform: translateY(-3px); box-shadow: 0 8px 18px rgba(200,169,110,0.28); }
+    .srv-card.r5 { border-color: #d4af37; box-shadow: 0 0 8px rgba(212,175,55,0.22); }
+    .srv-card.bond5 { border-color: #ffe066; box-shadow: 0 0 12px rgba(255,215,0,0.45); }
+    .srv-card.locked { border-color: rgba(120,120,130,0.35); opacity: 0.55; filter: grayscale(1); }
+    .srv-card-img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; background: #0c0b10; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--gold-dim); }
+    .srv-card-img.silhouette { filter: brightness(0.08) contrast(1.4); }
+    .srv-card-body { padding: 7px 8px; }
+    .srv-card-name { font-size: 0.84rem; font-weight: 700; color: var(--gold-bright); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .srv-card-sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .stat-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 0.8rem; }
+    .stat-row .s-lbl { width: 42px; color: var(--gold); }
+    .stat-row .s-bar { flex: 1; height: 7px; background: #0b0a0e; border: 1px solid rgba(200,169,110,0.25); overflow: hidden; }
+    .stat-row .s-fill { height: 100%; background: linear-gradient(90deg, #8a6d3b, #e6cf9b); }
+    .stat-row .s-val { width: 32px; text-align: right; font-family: "Cinzel", serif; color: var(--gold-bright); }
   </style>
 </head>
 <body>
@@ -190,14 +213,32 @@
     <div id="shop-card" class="panel hidden"><h2>II. 達文西工房（一般 {{ relic_price }} ／ 羈絆 300 稜鏡）</h2><div id="shop-list" class="grid-2"></div></div>
     <div id="master-dex-card" class="panel hidden"><h2>II. 御主圖鑑（共 {{ master_pool | length }} 位）</h2><div id="master-dex-list" class="grid-2"></div></div>
     <div id="dex-card" class="panel hidden">
-      <h2>II. 英靈與羈絆圖鑑</h2>
+      <h2>II. 迦勒底英靈檔案館</h2>
       <div class="tab-bar">
         <button id="dex-tab-servant" class="tab-btn active" onclick="switchDexTab('servant')">⚔️ 英靈圖鑑 (<span id="dex-srv-cnt">0</span>/<span id="dex-srv-total">0</span>)</button>
         <button id="dex-tab-bond" class="tab-btn" onclick="switchDexTab('bond')">🤝 御主羈絆 (<span id="dex-bond-cnt">0</span>/{{ bond_pool | length }})</button>
       </div>
-      <div id="dex-class-filters" class="filter-bar"></div>
-      <div id="dex-servant-list" class="grid-2" style="max-height:420px; overflow-y:auto;"></div>
-      <div id="dex-bond-list" class="grid-2 hidden" style="max-height:420px; overflow-y:auto;"></div>
+      <div id="dex-srv-pane">
+        <div class="dex-progress-wrap">
+          <div class="row" style="justify-content:space-between; font-size:0.8rem; color:var(--gold); margin-bottom:3px;">
+            <span>靈基蒐集進度</span>
+            <span id="dex-pct-text">0%</span>
+          </div>
+          <div class="bar-wrap"><div class="bar-bond" id="dex-pct-bar" style="width:0%"></div></div>
+        </div>
+        <div class="dex-controls">
+          <input id="dex-search" type="text" placeholder="搜尋英靈真名..." oninput="renderDex()" />
+          <select id="dex-sort" onchange="renderDex()">
+            <option value="unlocked">已解鎖優先</option>
+            <option value="rarity">星數高→低</option>
+            <option value="bond">羈絆高→低</option>
+            <option value="cls">依職階</option>
+          </select>
+        </div>
+        <div id="dex-class-filters" class="filter-bar"></div>
+        <div id="dex-servant-list" class="dex-grid"></div>
+      </div>
+      <div id="dex-bond-list" class="grid-2 hidden" style="max-height:460px; overflow-y:auto;"></div>
     </div>
     <div class="panel"><h2>III. 觀測中的聖杯戰爭</h2><div id="room-list"><p class="small">此刻寂靜無聲。</p></div></div>
   </section>
@@ -365,6 +406,15 @@
   </div>
 </div>
 
+<div id="srv-detail-modal" class="modal-bg hidden" onclick="document.getElementById('srv-detail-modal').classList.add('hidden')">
+  <div class="modal" style="max-width:520px;" onclick="event.stopPropagation()">
+    <div id="srv-detail-body"></div>
+    <div class="row" style="justify-content:flex-end; margin-top:12px;">
+      <button class="btn-gold" onclick="document.getElementById('srv-detail-modal').classList.add('hidden')">關閉檔案</button>
+    </div>
+  </div>
+</div>
+
 <script>
   const RELIC_POOL = {{ relic_pool | tojson }};
   const RELIC_PRICE = {{ relic_price }};
@@ -374,17 +424,6 @@
   const ALL_SERVANTS = {{ all_servants | default([]) | tojson }};
   const ALL_TITLES = {{ all_titles | default(["【見習御主】"]) | tojson }};
   const DEX_CLASSES = ["ALL", "Saber", "Archer", "Lancer", "Rider", "Caster", "Assassin", "Berserker", "Ruler", "Avenger"];
-  const CLS_TAGLINES = {
-    Saber: "揮舞劍光、直面命運的騎士。",
-    Archer: "以銳利目光鎖定遠方的弓手。",
-    Lancer: "貫穿戰場、永不屈服的槍兵。",
-    Rider: "駕馭傳說與疾風的騎乘者。",
-    Caster: "編織神秘與陣地的魔術師。",
-    Assassin: "潛伏於暗影中的致命刺客。",
-    Berserker: "燃燒理性換取狂氣的戰士。",
-    Ruler: "維護聖杯秩序的公正裁定者。",
-    Avenger: "背負宿怨與黑焰的復仇之靈。",
-  };
 
   // === YouTube 背景音樂播放清單控制 ===
   const BGM_VIDEO_ID = "hsEhV8AiDp4";
@@ -742,49 +781,128 @@
   function toggleShop() { const el = document.getElementById("shop-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderShop(); }
   function toggleMasters() { const el = document.getElementById("master-dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderMasterDex(); }
   function toggleDex() { const el = document.getElementById("dex-card"); el.classList.toggle("hidden"); if (!el.classList.contains("hidden")) renderDex(); }
+  function setDexClassFilter(cls) { dexClassFilter = cls; renderDex(); }
+
   function switchDexTab(tab) {
     document.getElementById("dex-tab-servant").classList.toggle("active", tab === "servant");
     document.getElementById("dex-tab-bond").classList.toggle("active", tab === "bond");
-    document.getElementById("dex-class-filters").classList.toggle("hidden", tab !== "servant");
-    document.getElementById("dex-servant-list").classList.toggle("hidden", tab !== "servant");
+    document.getElementById("dex-srv-pane").classList.toggle("hidden", tab !== "servant");
     document.getElementById("dex-bond-list").classList.toggle("hidden", tab !== "bond");
   }
-  function setDexClassFilter(cls) { dexClassFilter = cls; renderDex(); }
+
+  function rankToPct(r) {
+    const k = String(r || "C").toUpperCase();
+    if (k.includes("EX")) return 100;
+    if (k.startsWith("A")) return 86;
+    if (k.startsWith("B")) return 70;
+    if (k.startsWith("C")) return 54;
+    if (k.startsWith("D")) return 38;
+    return 22;
+  }
+
+  function openServantDetail(name, isUnlocked) {
+    const base = ALL_SERVANTS.find(x => x.name === name) || {};
+    const rec = unlockedServants.find(x => x.name === name) || {};
+    const s = { ...base, ...rec };
+    const bi = getBondInfo(servantBondPts[s.name] || 0);
+    const body = document.getElementById("srv-detail-body");
+    if (!isUnlocked) {
+      body.innerHTML = `<h3 style="color:var(--muted)">🔒 尚未召喚之英靈</h3><p class="small">於聖杯戰爭中成功召喚此英靈後，即可解鎖完整靈基檔案與介紹。</p>`;
+      document.getElementById("srv-detail-modal").classList.remove("hidden");
+      return;
+    }
+    const imgUrl = s.art_url || s.art || s.face_url || "";
+    const ch = (s.name || "?").charAt(0);
+    const artHtml = imgUrl
+      ? `<img class="servant-art" src="${imgUrl}" alt="${s.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\' style=\\'width:118px;height:168px;font-size:2rem;\\'>${ch}</div>'" />`
+      : `<div class="master-badge-avatar" style="width:118px;height:168px;font-size:2rem;">${ch}</div>`;
+    const intro = s.desc || (s.np_name ? `持寶具《${s.np_name}》現界之英靈 ${s.name}。` : `回應聖杯召喚的傳說英靈「${s.name}」。`);
+    const statsHtml = (s.str_rank || s.end_rank)
+      ? `<div style="margin-top:10px;">
+          ${[["筋力", s.str_rank], ["耐久", s.end_rank], ["敏捷", s.agi_rank], ["魔力", s.mana_rank], ["幸運", s.luck], ["寶具", s.np_rank]]
+            .map(([l, v]) => `<div class="stat-row"><span class="s-lbl">${l}</span><div class="s-bar"><div class="s-fill" style="width:${rankToPct(v)}%"></div></div><span class="s-val">${v || "?"}</span></div>`).join("")}
+        </div>`
+      : `<div class="small" style="margin-top:8px;">（再次於對局中召喚此英靈即可更新六維數值與技能檔案）</div>`;
+    const bonds = BOND_POOL.filter(b => (b.keywords || []).some(k => s.name.includes(k)));
+    const bondTags = bonds.length
+      ? `<div class="small" style="margin-top:8px;"><b>🤝 羈絆御主組合：</b>${bonds.map(b => b.name.replace("【羈絆聖遺物】", "")).join("、")}</div>`
+      : "";
+    body.innerHTML = `
+      <div class="portrait-wrap">
+        ${artHtml}
+        <div style="flex:1; min-width:0;">
+          <h3 style="color:${s.rarity >= 5 ? '#ffe066' : 'var(--gold-bright)'}; margin-bottom:4px;">${"★".repeat(s.rarity || 4)} ${s.name}</h3>
+          <div class="small" style="margin-bottom:6px;">職階：<b>${s.cls}</b>${s.np_name ? `｜寶具：《${s.np_name}》` : ""}</div>
+          <p style="font-size:0.88rem; line-height:1.6; color:#f0e8d5; margin-bottom:8px;">${intro}</p>
+          ${s.skill_names && s.skill_names.length ? `<div class="small"><b>固有技能：</b>${s.skill_names.join("、")}</div>` : ""}
+          ${bondTags}
+        </div>
+      </div>
+      <div style="margin-top:6px;">
+        <div class="small">💞 羈絆 Lv.${bi.lv}・${bi.title}（${bi.pts} pt${bi.nextNeed > 0 ? `・距下一級差 ${bi.nextNeed}` : '・MAX'}）</div>
+        <div class="bar-wrap"><div class="bar-bond" style="width:${bi.pct}%"></div></div>
+      </div>
+      ${statsHtml}
+    `;
+    document.getElementById("srv-detail-modal").classList.remove("hidden");
+  }
+
   function renderDex() {
-    const baseList = isCreatorAcc ? ALL_SERVANTS : unlockedServants;
-    const filteredList = (dexClassFilter === "ALL") ? baseList : baseList.filter(s => s.cls === dexClassFilter);
-    document.getElementById("dex-srv-cnt").textContent = isCreatorAcc ? (SERVANT_TOTAL || ALL_SERVANTS.length) : unlockedServants.length;
-    document.getElementById("dex-srv-total").textContent = SERVANT_TOTAL || ALL_SERVANTS.length || "?";
+    const unlockedSet = new Set(unlockedServants.map(s => s.name));
+    const totalCount = SERVANT_TOTAL || ALL_SERVANTS.length || 1;
+    const ownedCount = isCreatorAcc ? totalCount : unlockedServants.length;
+    const pct = Math.min(100, Math.round((ownedCount / totalCount) * 1000) / 10);
+    document.getElementById("dex-srv-cnt").textContent = ownedCount;
+    document.getElementById("dex-srv-total").textContent = totalCount;
+    document.getElementById("dex-pct-text").textContent = `${ownedCount} / ${totalCount}（${pct}%）`;
+    document.getElementById("dex-pct-bar").style.width = `${pct}%`;
     document.getElementById("dex-bond-cnt").textContent = isCreatorAcc ? BOND_POOL.length : unlockedBonds.length;
 
     const filterWrap = document.getElementById("dex-class-filters");
     if (filterWrap) {
-      filterWrap.innerHTML = DEX_CLASSES.map(c => {
-        const label = c === "ALL" ? "全部" : c;
-        return `<button class="filter-btn ${dexClassFilter === c ? 'active' : ''}" onclick="setDexClassFilter('${c}')">${label}</button>`;
-      }).join("");
+      filterWrap.innerHTML = DEX_CLASSES.map(c => `<button class="filter-btn ${dexClassFilter === c ? 'active' : ''}" onclick="setDexClassFilter('${c}')">${c === 'ALL' ? '全部' : c}</button>`).join("");
     }
 
+    const q = (document.getElementById("dex-search")?.value || "").trim().toLowerCase();
+    const sortBy = document.getElementById("dex-sort")?.value || "unlocked";
+    const mergedMap = new Map();
+    ALL_SERVANTS.forEach(s => mergedMap.set(s.name, { ...s, unlocked: isCreatorAcc || unlockedSet.has(s.name) }));
+    unlockedServants.forEach(s => {
+      const prev = mergedMap.get(s.name) || {};
+      mergedMap.set(s.name, { ...prev, ...s, unlocked: true });
+    });
+    let list = Array.from(mergedMap.values());
+    if (dexClassFilter !== "ALL") list = list.filter(s => s.cls === dexClassFilter);
+    if (q) list = list.filter(s => (s.unlocked ? (s.name || "").toLowerCase().includes(q) : false));
+
+    list.sort((a, b) => {
+      if (sortBy === "unlocked") return (b.unlocked - a.unlocked) || ((b.rarity || 0) - (a.rarity || 0));
+      if (sortBy === "rarity") return ((b.rarity || 0) - (a.rarity || 0)) || (b.unlocked - a.unlocked);
+      if (sortBy === "bond") return ((servantBondPts[b.name] || 0) - (servantBondPts[a.name] || 0)) || (b.unlocked - a.unlocked);
+      return String(a.cls || "").localeCompare(String(b.cls || ""));
+    });
+
     const srvWrap = document.getElementById("dex-servant-list");
-    srvWrap.innerHTML = filteredList.length
-      ? filteredList.map(s => {
-          const ch = (s.name || "?").charAt(0);
-          const desc = (s.desc || CLS_TAGLINES[s.cls] || "回應聖杯召喚的傳說英靈。").slice(0, 15);
+    srvWrap.innerHTML = list.length
+      ? list.map(s => {
           const bi = getBondInfo(servantBondPts[s.name] || 0);
-          const goldFrame = bi.lv >= 5 ? "border-color:#ffd700; box-shadow:0 0 8px rgba(255,215,0,0.3);" : "";
-          const imgHtml = s.art
-            ? `<img class="face-icon" src="${s.art}" alt="${s.name}" onerror="this.outerHTML='<div class=\\'master-badge-avatar\\' style=\\'width:42px;height:42px;\\'>${ch}</div>'" />`
-            : `<div class="master-badge-avatar" style="width:42px;height:42px;">${ch}</div>`;
+          const clsTag = !s.unlocked ? "locked" : (bi.lv >= 5 ? "bond5" : (s.rarity >= 5 ? "r5" : ""));
+          const imgUrl = s.art || s.face_url || "";
+          const ch = s.unlocked ? (s.name || "?").charAt(0) : "?";
+          const imgHtml = imgUrl
+            ? `<img class="srv-card-img ${s.unlocked ? '' : 'silhouette'}" src="${imgUrl}" alt="${s.unlocked ? s.name : '未解鎖'}" onerror="this.outerHTML='<div class=\\'srv-card-img\\'>${ch}</div>'" />`
+            : `<div class="srv-card-img">${ch}</div>`;
+          const safeName = (s.name || "").replace(/'/g, "\\'");
           return `
-            <div class="item-box row" style="align-items:center; ${goldFrame}">
+            <div class="srv-card ${clsTag}" onclick="openServantDetail('${safeName}', ${s.unlocked})">
               ${imgHtml}
-              <div style="flex:1; min-width:0;">
-                <b style="color:var(--gold-bright)">${"★".repeat(s.rarity || 4)} ${s.name}</b>
-                <div class="small">${s.cls}｜羈絆 Lv.${bi.lv}（${bi.pts} pt）｜${desc}</div>
+              <div class="srv-card-body">
+                <div class="srv-card-name">${s.unlocked ? `${"★".repeat(s.rarity || 4)} ${s.name}` : "？？？"}</div>
+                <div class="srv-card-sub">${s.cls}${s.unlocked ? `・羈絆 Lv.${bi.lv}` : "・尚未召喚"}</div>
               </div>
             </div>`;
         }).join("")
-      : `<p class="small">${dexClassFilter === 'ALL' ? '尚未召喚過任何英靈，開始一局聖杯戰爭來解鎖圖鑑吧！' : `此分類（${dexClassFilter}）目前沒有符合的英靈。`}</p>`;
+      : `<p class="small" style="grid-column:1/-1;">找不到符合條件的英靈。</p>`;
 
     const bondWrap = document.getElementById("dex-bond-list");
     bondWrap.innerHTML = BOND_POOL.map(b => {
@@ -799,24 +917,31 @@
 
   function recordDexFromMe(m) {
     if (!m || !m.true_name) return;
+    const base = ALL_SERVANTS.find(s => s.name === m.true_name) || {};
+    const entry = {
+      name: m.true_name,
+      cls: m.servant_class,
+      rarity: m.rarity,
+      art: m.face_url || m.art_url || base.art || "",
+      art_url: m.art_url || "",
+      np_name: m.np_name || "",
+      str_rank: m.str_rank || "",
+      end_rank: m.end_rank || "",
+      agi_rank: m.agi_rank || "",
+      mana_rank: m.mana_rank || "",
+      luck: m.luck || "",
+      np_rank: m.np_rank || "",
+      skill_names: m.skill_names || [],
+      desc: base.desc || (m.np_name ? `持寶具《${m.np_name}》現界之英靈 ${m.true_name}。` : `回應聖杯召喚的傳說英靈「${m.true_name}」。`),
+    };
+    const idx = unlockedServants.findIndex(s => s.name === m.true_name && s.cls === m.servant_class);
     let changed = false;
-    if (!unlockedServants.some(s => s.name === m.true_name && s.cls === m.servant_class)) {
-      unlockedServants.push({
-        name: m.true_name,
-        cls: m.servant_class,
-        rarity: m.rarity,
-        art: m.face_url || m.art_url || "",
-        desc: (CLS_TAGLINES[m.servant_class] || "回應聖杯召喚的傳說英靈。").slice(0, 15),
-      });
-      changed = true;
-    }
+    if (idx === -1) { unlockedServants.push(entry); changed = true; }
+    else { unlockedServants[idx] = { ...unlockedServants[idx], ...entry }; changed = true; }
     if (m.master && m.master.id) {
       BOND_POOL.forEach(b => {
         if (b.master_id === m.master.id && (b.keywords || []).some(k => m.true_name.includes(k))) {
-          if (!unlockedBonds.includes(b.id)) {
-            unlockedBonds.push(b.id);
-            changed = true;
-          }
+          if (!unlockedBonds.includes(b.id)) { unlockedBonds.push(b.id); changed = true; }
         }
       });
     }
