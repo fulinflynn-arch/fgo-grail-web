@@ -54,7 +54,9 @@
     .ap-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; margin-bottom: 12px; }
     .ap-btn { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 10px; background: #14141d; border: 1px solid rgba(200,169,110,0.42); color: var(--gold-bright); text-align: left; }
     .ap-btn.exclusive { border-color: #e6cf9b; background: linear-gradient(135deg, #251a12, #181422); }
+    .ap-btn.exclusive-2 { border-color: #7cc4e8; background: linear-gradient(135deg, #12202c, #171422); color: #cfefff; }
     .ap-btn .ap-cost { font-size: 0.72rem; color: #ffe49c; margin-top: 2px; font-weight: 400; }
+    .ap-btn.exclusive-2 .ap-cost { color: #9ee6ff; }
     .ap-badge { display: inline-block; padding: 2px 10px; border: 1px solid var(--gold-bright); background: rgba(200,169,110,0.16); color: #ffe9b0; font-size: 0.84rem; font-weight: 700; }
     input, select { background: #0c0b10; border: 1px solid var(--gold-dim); color: var(--text); padding: 9px 12px; font-family: "Noto Serif TC", serif; font-size: 0.94rem; outline: none; }
     button { font-family: "Noto Serif TC", serif; border: 1px solid var(--gold-dim); background: #1a151b; color: var(--gold-bright); padding: 9px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
@@ -483,7 +485,7 @@
     { id: "jam",    name: "🚫 魔術干擾",     costTxt: "2 AP・-10 MP / 封對手" },
   ];
 
-  // V3.0 24 位御主專屬 AP 行動前端對照
+  // V3.0 全 25 位御主專屬 AP1 行動前端對照
   const V3_MASTER_AP_UI = {
     "蒼崎青子":                 { id: "aoko_load",        name: "魔彈裝填",       ap: 1, costTxt: "1 AP・普攻 +10%" },
     "久遠寺有珠":               { id: "alice_ploy",       name: "Ploy 警戒",      ap: 2, costTxt: "2 AP・減傷 20% + 反傷" },
@@ -509,6 +511,36 @@
     "岸波白野":                 { id: "hakuno_info",      name: "情報整合",       ap: 1, costTxt: "1 AP・偵察揭露 MP" },
     "弗拉特・埃斯卡爾朵斯":     { id: "flat_hack",        name: "魔術暴走・改寫", ap: 2, costTxt: "2 AP・敵回減半/+10 MP" },
     "吉爾伽美什〔賢王〕":       { id: "casgil_vault",     name: "王室庫藏・調度", ap: 2, costTxt: "2 AP・+15 MP / 破半陣" },
+    "愛麗絲菲爾":               { id: "irisviel_heal",    name: "銀線治癒",       ap: 1, costTxt: "1 AP・+12 HP / +4 MP" },
+  };
+
+  // V3.0 全 25 位御主專屬 AP2 行動前端對照
+  const V3_MASTER_AP2_UI = {
+    "遠坂凜":                   { id: "rin_dual_charge",   name: "雙重魔力充填",   ap: 1, costTxt: "1 AP・+12(+20) MP" },
+    "遠坂時臣":                 { id: "tokiomi_resonance", name: "魔術禮裝共鳴",   ap: 2, costTxt: "2 AP・-10 MP / 寶傷+15%" },
+    "衛宮士郎":                 { id: "shirou_blade",      name: "理想之刃・淬鍊", ap: 1, costTxt: "1 AP・-8 HP / 普攻+12%" },
+    "衛宮切嗣":                 { id: "kiri_origin",       name: "起源彈校準",     ap: 2, costTxt: "2 AP・-12 MP / 剋術+22固" },
+    "伊莉雅絲菲爾":             { id: "illya_ruby_pray",   name: "紅寶石祈願",     ap: 1, costTxt: "1 AP・+12 HP / 解封寶具" },
+    "肯尼斯":                   { id: "kayneth_repack",    name: "禮裝重組",       ap: 1, costTxt: "1 AP・-10 MP / 減傷+15%" },
+    "間桐雁夜":                 { id: "kariya_overdrive",  name: "狂氣壓榨",       ap: 1, costTxt: "1 AP・-10 HP / +15 MP" },
+    "間桐櫻":                   { id: "sakura_eclipse",    name: "闇影侵蝕",       ap: 2, costTxt: "2 AP・-12 MP / 敵回減半" },
+    "巴澤特":                   { id: "bazett_rune_guard", name: "盧恩反制陣",     ap: 1, costTxt: "1 AP・-8 MP / 反擊減傷" },
+    "言峰綺禮":                 { id: "kirei_gauge",       name: "愉悅的測算",     ap: 1, costTxt: "1 AP・查隨機對手 MP%" },
+    "獅子劫界離":               { id: "sisigou_reclaim",   name: "魂魄回收",       ap: 1, costTxt: "1 AP・依退場回 HP/MP" },
+    "達尼克・普雷斯頓・千界樹": { id: "darnic_bloodline",  name: "血脈共鳴",       ap: 2, costTxt: "2 AP・-10 HP / 吸魔+25%" },
+    "天草四郎時貞":             { id: "amakusa_salvation", name: "救濟宣告",       ap: 2, costTxt: "2 AP・-15 MP / 免看破1次" },
+    "藤丸立香":                 { id: "ritsuka_resonance", name: "令咒共鳴",       ap: 1, costTxt: "1 AP・+6 HP / +6 MP" },
+    "基什塔利亞・沃戴姆":       { id: "wodime_eclipse",    name: "異星天象",       ap: 2, costTxt: "2 AP・-15 MP / 全傷+12%" },
+    "岸波白野":                 { id: "hakuno_backup",     name: "靈子備份",       ap: 1, costTxt: "1 AP・-10 MP / 鎖血5HP" },
+    "弗拉特・埃斯卡爾朵斯":     { id: "flat_invert",       name: "逆轉術式",       ap: 1, costTxt: "1 AP・-8 MP / +12固傷" },
+    "艾梅洛閣下II":             { id: "elmelloi_lecture",  name: "教室講評",       ap: 1, costTxt: "1 AP・查隨機對手據點" },
+    "吉爾伽美什〔賢王〕":       { id: "casgil_edict",      name: "賢王敕令",       ap: 2, costTxt: "2 AP・-10 MP / 寶傷+免控" },
+    "蒼崎青子":                 { id: "aoko_blue_flash",   name: "藍之殘光",       ap: 2, costTxt: "2 AP・-15 MP / 普攻+回10" },
+    "久遠寺有珠":               { id: "alice_prologue",    name: "童話序章",       ap: 1, costTxt: "1 AP・-10 MP / 未遇回10" },
+    "靜希草十郎":               { id: "soujuurou_wind",    name: "山風步法",       ap: 1, costTxt: "1 AP・撤退率+20%" },
+    "蒼崎橙子":                 { id: "touko_seal_crest",  name: "魔導刻印・封存", ap: 1, costTxt: "1 AP・-10 MP / 預存復活" },
+    "韋伯・維爾維特":           { id: "waver_memo",        name: "軍師備忘",       ap: 1, costTxt: "1 AP・查回合與存活數" },
+    "愛麗絲菲爾":               { id: "irisviel_vessel",   name: "聖杯之器・過載", ap: 2, costTxt: "2 AP・-10 HP / +20MP・寶傷+" },
   };
 
   const socket = io({ transports: ["websocket", "polling"], reconnection: true });
@@ -782,7 +814,9 @@
   function renderMasterDex() {
     document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => {
       const ex = V3_MASTER_AP_UI[m.name];
-      const exHtml = ex ? `<div class="small" style="color:#ffe49c;"><b>專屬 AP【${ex.name}】</b>（${ex.costTxt}）</div>` : "";
+      const ex2 = V3_MASTER_AP2_UI[m.name];
+      const exHtml = ex ? `<div class="small" style="color:#ffe49c;"><b>專屬 AP1【${ex.name}】</b>（${ex.costTxt}）</div>` : "";
+      const ex2Html = ex2 ? `<div class="small" style="color:#9ee6ff;"><b>專屬 AP2【${ex2.name}】</b>（${ex2.costTxt}）</div>` : "";
       return `
       <div class="item-box">
         <div class="row" style="align-items:flex-start; margin-bottom:6px;">
@@ -794,6 +828,7 @@
         <div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div>
         <div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div>
         ${exHtml}
+        ${ex2Html}
       </div>`;
     }).join("");
   }
@@ -933,6 +968,7 @@
         </div>
       `;
       const ex = V3_MASTER_AP_UI[m.master.name];
+      const ex2 = V3_MASTER_AP2_UI[m.master.name];
       document.getElementById("me-master-info").innerHTML = `
         <div class="portrait-wrap">
           ${masterAvatar}
@@ -940,7 +976,8 @@
             <b style="color:var(--gold-bright); font-size:1.1rem;">${m.master.name}</b> <span class="small">（${m.master.series || ""}）</span>
             <div class="small" style="margin-top:4px;">被動【${m.master.passive_name}】：${m.master.passive_desc}</div>
             <div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div>
-            ${ex ? `<div class="small" style="color:#ffe49c; margin-top:4px;">專屬 AP【${ex.name}】（${ex.costTxt}）</div>` : ""}
+            ${ex ? `<div class="small" style="color:#ffe49c; margin-top:4px;">專屬 AP1【${ex.name}】（${ex.costTxt}）</div>` : ""}
+            ${ex2 ? `<div class="small" style="color:#9ee6ff; margin-top:2px;">專屬 AP2【${ex2.name}】（${ex2.costTxt}）</div>` : ""}
           </div>
         </div>
       `;
@@ -964,12 +1001,14 @@
         if (apGrid) {
           const items = [...V3_COMMON_AP_UI];
           if (ex) items.push({ id: ex.id, name: `✦ ${ex.name}`, costTxt: ex.costTxt, ap: ex.ap, exclusive: true });
+          if (ex2) items.push({ id: ex2.id, name: `◈ ${ex2.name}`, costTxt: ex2.costTxt, ap: ex2.ap, exclusive2: true });
           apGrid.innerHTML = items.map(it => {
             const needAp = it.ap || (it.id === "heal" || it.id === "jam" ? 2 : 1);
             const usedCnt = usedMap[it.id] || 0;
             const limit = (it.id === "scan") ? 3 : 1;
             const disabled = (curAp < needAp) || (usedCnt >= limit);
-            return `<button class="ap-btn ${it.exclusive ? 'exclusive' : ''}" ${disabled ? 'disabled' : ''} onclick="doApAction('${it.id}')"><span>${it.name}</span><span class="ap-cost">${it.costTxt}${usedCnt >= limit ? '（已用）' : ''}</span></button>`;
+            const cls = it.exclusive2 ? "exclusive-2" : (it.exclusive ? "exclusive" : "");
+            return `<button class="ap-btn ${cls}" ${disabled ? 'disabled' : ''} onclick="doApAction('${it.id}')"><span>${it.name}</span><span class="ap-cost">${it.costTxt}${usedCnt >= limit ? '（已用）' : ''}</span></button>`;
           }).join("");
         }
         document.getElementById("intel-btn").disabled = m.gathered_intel;
