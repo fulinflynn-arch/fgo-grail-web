@@ -485,7 +485,7 @@
     { id: "jam",    name: "🚫 魔術干擾",     costTxt: "2 AP・-10 MP / 封對手" },
   ];
 
-  // V3.0 全 25 位御主專屬 AP1 行動前端對照
+  // V3.0 全 26 位一般御主專屬 AP1 行動前端對照（葛木宗一郎採雙形態動態顯示）
   const V3_MASTER_AP_UI = {
     "蒼崎青子":                 { id: "aoko_load",        name: "魔彈裝填",       ap: 1, costTxt: "1 AP・普攻 +10%" },
     "久遠寺有珠":               { id: "alice_ploy",       name: "Ploy 警戒",      ap: 2, costTxt: "2 AP・減傷 20% + 反傷" },
@@ -512,9 +512,10 @@
     "弗拉特・埃斯卡爾朵斯":     { id: "flat_hack",        name: "魔術暴走・改寫", ap: 2, costTxt: "2 AP・敵回減半/+10 MP" },
     "吉爾伽美什〔賢王〕":       { id: "casgil_vault",     name: "王室庫藏・調度", ap: 2, costTxt: "2 AP・+15 MP / 破半陣" },
     "愛麗絲菲爾":               { id: "irisviel_heal",    name: "銀線治癒",       ap: 1, costTxt: "1 AP・+12 HP / +4 MP" },
+    "沙條綾香":                 { id: "ayaka_evade",      name: "危機迴避",       ap: 1, costTxt: "1 AP・撤退+15%/未遇+8HP" },
   };
 
-  // V3.0 全 25 位御主專屬 AP2 行動前端對照
+  // V3.0 全 26 位一般御主專屬 AP2 行動前端對照
   const V3_MASTER_AP2_UI = {
     "遠坂凜":                   { id: "rin_dual_charge",   name: "雙重魔力充填",   ap: 1, costTxt: "1 AP・+12(+20) MP" },
     "遠坂時臣":                 { id: "tokiomi_resonance", name: "魔術禮裝共鳴",   ap: 2, costTxt: "2 AP・-10 MP / 寶傷+15%" },
@@ -541,6 +542,7 @@
     "蒼崎橙子":                 { id: "touko_seal_crest",  name: "魔導刻印・封存", ap: 1, costTxt: "1 AP・-10 MP / 預存復活" },
     "韋伯・維爾維特":           { id: "waver_memo",        name: "軍師備忘",       ap: 1, costTxt: "1 AP・查回合與存活數" },
     "愛麗絲菲爾":               { id: "irisviel_vessel",   name: "聖杯之器・過載", ap: 2, costTxt: "2 AP・-10 HP / +20MP・寶傷+" },
+    "沙條綾香":                 { id: "ayaka_belief",      name: "真實的信念",     ap: 2, costTxt: "2 AP・-10(5)MP/解控+寶傷12%" },
   };
 
   const socket = io({ transports: ["websocket", "polling"], reconnection: true });
@@ -813,10 +815,17 @@
 
   function renderMasterDex() {
     document.getElementById("master-dex-list").innerHTML = MASTER_POOL.map(m => {
-      const ex = V3_MASTER_AP_UI[m.name];
-      const ex2 = V3_MASTER_AP2_UI[m.name];
-      const exHtml = ex ? `<div class="small" style="color:#ffe49c;"><b>專屬 AP1【${ex.name}】</b>（${ex.costTxt}）</div>` : "";
-      const ex2Html = ex2 ? `<div class="small" style="color:#9ee6ff;"><b>專屬 AP2【${ex2.name}】</b>（${ex2.costTxt}）</div>` : "";
+      let apHtml = "";
+      if (m.id === "kuzuki") {
+        apHtml = `
+          <div class="small" style="color:#ffe49c;"><b>從者在場 AP1【背後掩護】／AP2【無拍子・牽制】</b></div>
+          <div class="small" style="color:#9ee6ff;"><b>葛木在場 AP1【強化魔術】／AP2【蛇・架勢】</b></div>`;
+      } else {
+        const ex = V3_MASTER_AP_UI[m.name];
+        const ex2 = V3_MASTER_AP2_UI[m.name];
+        apHtml = (ex ? `<div class="small" style="color:#ffe49c;"><b>專屬 AP1【${ex.name}】</b>（${ex.costTxt}）</div>` : "")
+               + (ex2 ? `<div class="small" style="color:#9ee6ff;"><b>專屬 AP2【${ex2.name}】</b>（${ex2.costTxt}）</div>` : "");
+      }
       return `
       <div class="item-box">
         <div class="row" style="align-items:flex-start; margin-bottom:6px;">
@@ -827,8 +836,7 @@
         </div>
         <div class="small" style="margin-top:4px;"><b>被動【${m.passive_name}】</b>：${m.passive_desc}</div>
         <div class="small"><b>主動【${m.active_name}】</b>（CD ${m.cd}）：${m.active_desc}</div>
-        ${exHtml}
-        ${ex2Html}
+        ${apHtml}
       </div>`;
     }).join("");
   }
@@ -945,6 +953,9 @@
       const bi = getBondInfo((typeof m.bond_pts === "number") ? m.bond_pts : (servantBondPts[m.true_name] || 0));
       const masterAvatar = makeMasterAvatarHtml(m.master);
       const skillStr = (m.skill_names && m.skill_names.length) ? m.skill_names.join("、") : "無";
+      const kuzukiBarHtml = m.kuzuki_max_hp > 0
+        ? `<div><div class="small">葛木 HP ${m.kuzuki_hp}/${m.kuzuki_max_hp}（${m.kuzuki_on_field ? '親自迎戰中' : '後排待機'}）</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.kuzuki_hp/m.kuzuki_max_hp*100)}%"></div></div></div>`
+        : "";
       document.getElementById("me-info").innerHTML = `
         <div class="portrait-wrap">
           ${m.art_url ? `<img class="servant-art" src="${m.art_url}" />` : ""}
@@ -963,12 +974,22 @@
         <div class="grid-2" style="gap: 10px 14px;">
           <div><div class="small">HP ${m.hp}/${m.max_hp}</div><div class="bar-wrap"><div class="bar-hp" style="width:${Math.round(m.hp/m.max_hp*100)}%"></div></div></div>
           <div><div class="small">MP ${m.mp}/${m.max_mp}</div><div class="bar-wrap"><div class="bar-mp" style="width:${Math.round(m.mp/m.max_mp*100)}%"></div></div></div>
+          ${kuzukiBarHtml}
           <div><div class="small">羈絆 Lv.${bi.lv}（${bi.pts} pt${bi.nextNeed > 0 ? `・差 ${bi.nextNeed}` : '・MAX'}）</div><div class="bar-wrap"><div class="bar-bond" style="width:${bi.pct}%"></div></div></div>
           <div><div class="small">撤退（逃跑）率 ${m.escape_rate}%/90%</div><div class="bar-wrap"><div class="bar-esc" style="width:${Math.min(100, Math.round((m.escape_rate/90)*100))}%"></div></div></div>
         </div>
       `;
-      const ex = V3_MASTER_AP_UI[m.master.name];
-      const ex2 = V3_MASTER_AP2_UI[m.master.name];
+      let masterApHtml = "";
+      if (m.master.id === "kuzuki") {
+        masterApHtml = `
+          <div class="small" style="color:#ffe49c; margin-top:4px;">從者在場：AP1【背後掩護】／AP2【無拍子・牽制】</div>
+          <div class="small" style="color:#9ee6ff; margin-top:2px;">葛木在場：AP1【強化魔術】／AP2【蛇・架勢】</div>`;
+      } else {
+        const ex = V3_MASTER_AP_UI[m.master.name];
+        const ex2 = V3_MASTER_AP2_UI[m.master.name];
+        masterApHtml = (ex ? `<div class="small" style="color:#ffe49c; margin-top:4px;">專屬 AP1【${ex.name}】（${ex.costTxt}）</div>` : "")
+                     + (ex2 ? `<div class="small" style="color:#9ee6ff; margin-top:2px;">專屬 AP2【${ex2.name}】（${ex2.costTxt}）</div>` : "");
+      }
       document.getElementById("me-master-info").innerHTML = `
         <div class="portrait-wrap">
           ${masterAvatar}
@@ -976,8 +997,7 @@
             <b style="color:var(--gold-bright); font-size:1.1rem;">${m.master.name}</b> <span class="small">（${m.master.series || ""}）</span>
             <div class="small" style="margin-top:4px;">被動【${m.master.passive_name}】：${m.master.passive_desc}</div>
             <div class="small">主動【${m.master.active_name}】（CD ${m.master.cd}）：${m.master.active_desc}</div>
-            ${ex ? `<div class="small" style="color:#ffe49c; margin-top:4px;">專屬 AP1【${ex.name}】（${ex.costTxt}）</div>` : ""}
-            ${ex2 ? `<div class="small" style="color:#9ee6ff; margin-top:2px;">專屬 AP2【${ex2.name}】（${ex2.costTxt}）</div>` : ""}
+            ${masterApHtml}
           </div>
         </div>
       `;
@@ -1000,8 +1020,20 @@
         const apGrid = document.getElementById("ap-actions-grid");
         if (apGrid) {
           const items = [...V3_COMMON_AP_UI];
-          if (ex) items.push({ id: ex.id, name: `✦ ${ex.name}`, costTxt: ex.costTxt, ap: ex.ap, exclusive: true });
-          if (ex2) items.push({ id: ex2.id, name: `◈ ${ex2.name}`, costTxt: ex2.costTxt, ap: ex2.ap, exclusive2: true });
+          if (m.master.id === "kuzuki") {
+            if (m.kuzuki_on_field) {
+              items.push({ id: "kuzuki_self_ap1", name: "✦ 強化魔術", costTxt: "1 AP・-10MP/減傷+12固", ap: 1, exclusive: true });
+              items.push({ id: "kuzuki_self_ap2", name: "◈ 蛇・架勢", costTxt: "2 AP・-12HP/免逆+撤退", ap: 2, exclusive2: true });
+            } else {
+              items.push({ id: "kuzuki_srv_ap1",  name: "✦ 背後掩護",     costTxt: "1 AP・雙回8/普攻+10%", ap: 1, exclusive: true });
+              items.push({ id: "kuzuki_srv_ap2",  name: "◈ 無拍子・牽制", costTxt: "2 AP・-12MP/解控破陣", ap: 2, exclusive2: true });
+            }
+          } else {
+            const ex = V3_MASTER_AP_UI[m.master.name];
+            const ex2 = V3_MASTER_AP2_UI[m.master.name];
+            if (ex) items.push({ id: ex.id, name: `✦ ${ex.name}`, costTxt: ex.costTxt, ap: ex.ap, exclusive: true });
+            if (ex2) items.push({ id: ex2.id, name: `◈ ${ex2.name}`, costTxt: ex2.costTxt, ap: ex2.ap, exclusive2: true });
+          }
           apGrid.innerHTML = items.map(it => {
             const needAp = it.ap || (it.id === "heal" || it.id === "jam" ? 2 : 1);
             const usedCnt = usedMap[it.id] || 0;
@@ -1012,7 +1044,15 @@
           }).join("");
         }
         document.getElementById("intel-btn").disabled = m.gathered_intel;
-        document.getElementById("master-btn").disabled = m.master_cd > 0 || m.master_active;
+        const masterBtn = document.getElementById("master-btn");
+        if (masterBtn) {
+          masterBtn.disabled = m.master_cd > 0 || m.master_active;
+          if (m.master.id === "kuzuki") {
+            masterBtn.textContent = m.kuzuki_on_field ? "🪄 戰線交替・退回後排" : "🪄 戰線交替・葛木出陣";
+          } else {
+            masterBtn.textContent = "🪄 御主魔術";
+          }
+        }
         document.getElementById("id-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && !p.revealed && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
         document.getElementById("ally-target").innerHTML = st.players.filter(p => p.alive && p.pid !== myPid && (!m.team || p.team !== m.team)).map(p => `<option value="${p.pid}">${p.name}</option>`).join("");
       }
@@ -1035,7 +1075,13 @@
       const tagsEl = document.getElementById("duel-tags");
       if (tagsEl) tagsEl.textContent = st.duel.tags ? `戰術狀態：${st.duel.tags}` : "";
       document.getElementById("duel-desc").textContent = st.duel.picked ? "已下達指令，靜候對手……" : `遭遇對象：${st.duel.opp_name}`;
-      if (st.me) document.getElementById("duel-np-btn").textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
+      if (st.me) {
+        if (st.me.master && st.me.master.id === "kuzuki" && st.me.kuzuki_on_field) {
+          document.getElementById("duel-np-btn").textContent = "🥊 《無拍子・蛇之擊》(-40 MP)";
+        } else {
+          document.getElementById("duel-np-btn").textContent = `💥 《${st.me.np_name}》(-${st.me.np_cost} MP)`;
+        }
+      }
       document.getElementById("duel-strike-btn").disabled = st.duel.picked;
       document.getElementById("duel-ambush-btn").disabled = st.duel.picked;
       document.getElementById("duel-counter-btn").disabled = st.duel.picked || madLock;
