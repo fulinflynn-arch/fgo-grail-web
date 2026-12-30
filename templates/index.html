@@ -684,8 +684,11 @@
 
   function selectTitle(val) {
     myTitle = val;
+    isCreatorAcc = (myTitle === "【聖杯管理人】" || localStorage.getItem("hgw_is_creator") === "1");
     localStorage.setItem("hgw_title", myTitle);
     document.getElementById("lobby-title-badge").textContent = myTitle;
+    renderCreatorMasterSelect();
+    if (!document.getElementById("dex-card").classList.contains("hidden")) renderDex();
     syncTitleHud();
   }
 
@@ -801,12 +804,13 @@
   }
 
   function openServantDetail(name, isUnlocked) {
+    const unlocked = isCreatorAcc || !!isUnlocked;
     const base = ALL_SERVANTS.find(x => x.name === name) || {};
     const rec = unlockedServants.find(x => x.name === name) || {};
     const s = { ...base, ...rec };
     const bi = getBondInfo(servantBondPts[s.name] || 0);
     const body = document.getElementById("srv-detail-body");
-    if (!isUnlocked) {
+    if (!unlocked) {
       body.innerHTML = `<h3 style="color:var(--muted)">🔒 尚未召喚之英靈</h3><p class="small">於聖杯戰爭中成功召喚此英靈後，即可解鎖完整靈基檔案與介紹。</p>`;
       document.getElementById("srv-detail-modal").classList.remove("hidden");
       return;
@@ -850,7 +854,7 @@
   function renderDex() {
     const unlockedSet = new Set(unlockedServants.map(s => s.name));
     const totalCount = SERVANT_TOTAL || ALL_SERVANTS.length || 1;
-    const ownedCount = isCreatorAcc ? totalCount : unlockedServants.length;
+    const ownedCount = isCreatorAcc ? ALL_SERVANTS.length : unlockedServants.length;
     const pct = Math.min(100, Math.round((ownedCount / totalCount) * 1000) / 10);
     document.getElementById("dex-srv-cnt").textContent = ownedCount;
     document.getElementById("dex-srv-total").textContent = totalCount;
@@ -871,9 +875,12 @@
       const prev = mergedMap.get(s.name) || {};
       mergedMap.set(s.name, { ...prev, ...s, unlocked: true });
     });
-    let list = Array.from(mergedMap.values());
+    let list = Array.from(mergedMap.values()).map(s => ({
+      ...s,
+      unlocked: isCreatorAcc || unlockedSet.has(s.name),
+    }));
     if (dexClassFilter !== "ALL") list = list.filter(s => s.cls === dexClassFilter);
-    if (q) list = list.filter(s => (s.unlocked ? (s.name || "").toLowerCase().includes(q) : false));
+    if (q) list = list.filter(s => (isCreatorAcc || s.unlocked) && (s.name || "").toLowerCase().includes(q));
 
     list.sort((a, b) => {
       if (sortBy === "unlocked") return (b.unlocked - a.unlocked) || ((b.rarity || 0) - (a.rarity || 0));
