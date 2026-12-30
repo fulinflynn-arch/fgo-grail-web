@@ -459,8 +459,26 @@ CLASS_ESCAPE_BASE = {
     "Lancer": 0.30, "Saber": 0.28, "Ruler": 0.30, "Avenger": 0.25, "Berserker": 0.20,
 }
 
-LOCATIONS = ["冬木教會", "柳洞寺", "遠坂邸", "深山町", "冬木大橋", "新都商業街"]
-TEAM_LOCATIONS = ["圖利法斯教會", "米雷尼亞城塞", "空中庭園", "圖利法斯城鎮", "城郊森林", "大聖杯祭壇"]
+LOCATIONS = ["冬木教會", "柳洞寺", "遠坂邸", "深山町", "冬木大橋", "新都商業街", "冬木港"]
+TEAM_LOCATIONS = ["圖利法斯教會", "米雷尼亞城塞", "空中庭園", "圖利法斯城鎮", "城郊森林", "大聖杯祭壇", "邊境荒野"]
+
+LOC_EFFECTS = {
+    "冬木教會":     {"name": "聖堂庇護", "desc": "安全區，可與神父言談回復；連待 3 天受肅清（45～55 傷）。"},
+    "圖利法斯教會": {"name": "聖堂庇護", "desc": "安全區，可與神父言談回復；連待 3 天受肅清（45～55 傷）。"},
+    "柳洞寺":       {"name": "靈脈充盈", "desc": "夜晚結束額外 +10 MP。"},
+    "米雷尼亞城塞": {"name": "靈脈充盈", "desc": "夜晚結束額外 +10 MP。"},
+    "遠坂邸":       {"name": "魔術工房", "desc": "休整額外 +8 MP；偵察可看穿目標是否加固。"},
+    "空中庭園":     {"name": "魔術工房", "desc": "休整額外 +8 MP；偵察可看穿目標是否加固。"},
+    "深山町":       {"name": "巷弄掩護", "desc": "遭遇戰撤退率 +10%。"},
+    "圖利法斯城鎮": {"name": "巷弄掩護", "desc": "遭遇戰撤退率 +10%。"},
+    "冬木大橋":     {"name": "決戰場域", "desc": "遭遇戰傷害 +10%、撤退率 -5%。"},
+    "城郊森林":     {"name": "決戰場域", "desc": "遭遇戰傷害 +10%、撤退率 -5%。"},
+    "新都商業街":   {"name": "補給交匯", "desc": "夜晚結束額外 +5 HP / +5 MP。"},
+    "大聖杯祭壇":   {"name": "補給交匯", "desc": "夜晚結束額外 +5 HP / +5 MP。"},
+    "冬木港":       {"name": "暗影交錯", "desc": "遭遇戰「突襲」傷害 +15%；破壞陣地額外 +5 固傷。"},
+    "邊境荒野":     {"name": "暗影交錯", "desc": "遭遇戰「突襲」傷害 +15%；破壞陣地額外 +5 固傷。"},
+}
+
 RPS_BEATS = {"strike": "counter", "counter": "ambush", "ambush": "strike"}
 MOVE_LABELS = {"strike": "🔴 強攻", "counter": "🛡️ 反擊", "ambush": "⚡ 突襲", "np": "💥 解放寶具", "flee": "🏃 逃跑"}
 
@@ -707,6 +725,7 @@ class PlayerState:
         self.kuzuki_max_hp = 100 if master["id"] == "kuzuki" else 0
         self.kuzuki_hp = self.kuzuki_max_hp
         self.kuzuki_on_field = False
+        self.kuzuki_switched_this_turn = False
         self.kuzuki_hit_targets: set[str] = set()
 
         # 沙條綾香專屬狀態
@@ -818,6 +837,10 @@ class PlayerState:
             + (0.15 if "ayaka_evade" in self.ap_buffs else 0.0)
             - (0.10 if "bazett_rune" in self.ap_buffs else 0.0)
         )
+        if self.location in ("深山町", "圖利法斯城鎮"):
+            bonus += 0.10
+        elif self.location in ("冬木大橋", "城郊森林"):
+            bonus -= 0.05
         return min(V3_MAX_FLEE, max(0.05, self.escape_rate + self.luck_esc + bonus))
 
     def np_cost(self, weather: str = "clear") -> int:
@@ -958,6 +981,7 @@ def sync_room(code: str):
         "alliances": r.get("alliances", []),
         "members": [{"pid": m["pid"], "name": m["name"], "title": m.get("title", ""), "is_ai": m["is_ai"], "team": m.get("team")} for m in r["members"]],
         "avail_locs": avail_locs, "blocked_locs": sorted(r["blocked_locations"]),
+        "loc_effects": LOC_EFFECTS,
         "church_safe": church_safe, "logs": r["logs"][-25:], "chats": r.get("chats", [])[-40:]
     }
     for m in r["members"]:
@@ -1087,7 +1111,7 @@ def resolve_night(code: str):
         if st.location == church_name and church_safe:
             st.church_streak += 1
             if st.church_streak >= 3:
-                dmg = max(1, random.randint(28, 38) + st.luck_debuff_mod)
+                dmg = max(1, random.randint(45, 55) + st.luck_debuff_mod)
                 st.hp = max(0, st.hp - dmg); st.fortified = False; st.location = None; st.church_streak = 0
                 add_log(code, f"⛪【監督者的肅清】{st.name} 連續 3 天窩在{church_name}！受到 {dmg} 點傷害！", "death")
                 if st.hp <= 0: st.alive = False; r["elim_order"].append(st.pid); room_broadcast(code, "sfx", {"kind": "death"}); add_log(code, f"💀 {st.name} 退場！", "death")
@@ -1109,8 +1133,9 @@ def resolve_night(code: str):
                 sab.hp = min(sab.max_hp, sab.hp + 5 + (8 if "shirou_proj" in sab.ap_buffs else 0))
             targets = [p for p in fs if p.pid != sab.pid and p.fortified and (sab.team is None or p.team != sab.team) and not _are_allied(r, sab.pid, p.pid)]
             for tgt in targets:
-                tgt.fortified = False; tgt.hp = max(0, tgt.hp - 15); sab.dmg_dealt += 15
-                add_log(code, f"🔨 {sab.name} 震碎 {tgt.name} 的防禦造成 15 傷！", "combat")
+                sab_dmg = 15 + (5 if loc in ("冬木港", "邊境荒野") else 0)
+                tgt.fortified = False; tgt.hp = max(0, tgt.hp - sab_dmg); sab.dmg_dealt += sab_dmg
+                add_log(code, f"🔨 {sab.name} 震碎 {tgt.name} 的防禦造成 {sab_dmg} 傷！", "combat")
                 if tgt.has_territory:
                     sab.hp = max(0, sab.hp - 10); tgt.dmg_dealt += 10
                     add_log(code, f"✨ {tgt.name} 的【陣地作成】反震 {sab.name} 10 點固定傷害！", "combat")
@@ -1128,7 +1153,7 @@ def resolve_night(code: str):
         for s in fs:
             if s.night_action == "rest":
                 base_hg = 15 + (5 if s.servant_class == "Archer" else 0) + (5 if s.master["id"] == "ritsuka" else 0) + (10 if s.master["id"] == "darnic" and s.hp < s.max_hp * 0.5 else 0) + (10 if s.has_iron_will else 0)
-                base_mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0) + (12 if s.master["id"] == "illya" else 0) + (10 if s.has_mc("mage_assoc") else 0)
+                base_mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0) + (12 if s.master["id"] == "illya" else 0) + (10 if s.has_mc("mage_assoc") else 0) + (8 if s.location in ("遠坂邸", "空中庭園") else 0)
                 if weather == "mud" and not s.has_outer_realm: base_hg //= 2; base_mg //= 2
                 if s.healing_halved: base_hg //= 2; base_mg //= 2
                 hg, mg = (base_hg // 2, base_mg // 2) if encountered else (base_hg, base_mg)
@@ -1149,10 +1174,16 @@ def resolve_night(code: str):
             if has_hostile:
                 duels.append({"id": gen_code(), "loc": loc, "pids": [p.pid for p in active_fs], "choices": {}, "targets": {}, "resolved": False, "sudden_death": False, "rivalry_bonus": {}})
 
-    # 未遇敵的專屬 AP 回饋
+    # 未遇敵的專屬 AP 回饋 + 據點夜晚被動效果
     in_duel_pids = {pid for d in duels for pid in d["pids"]}
     for st in r["states"].values():
-        if not st.alive or st.pid in in_duel_pids: continue
+        if not st.alive: continue
+        if st.location in ("柳洞寺", "米雷尼亞城塞"):
+            st.mp = min(st.max_mp, st.mp + 10)
+        elif st.location in ("新都商業街", "大聖杯祭壇"):
+            st.hp = min(st.max_hp, st.hp + 5)
+            st.mp = min(st.max_mp, st.mp + 5)
+        if st.pid in in_duel_pids: continue
         if "kiri_snipe" in st.ap_buffs: st.mp = min(st.max_mp, st.mp + 10)
         if "kirei_keys" in st.ap_buffs: st.hp = min(st.max_hp, st.hp + 10)
         if "amakusa_pray" in st.ap_buffs: st.hp = min(st.max_hp, st.hp + 8)
@@ -1273,7 +1304,12 @@ def resolve_group_duel(code: str, d: dict):
             if st.master["id"] == "kuzuki" and st.kuzuki_on_field:
                 st.mp = max(0, st.mp - 40)
                 st.ap_buffs.add("kuzuki_ult_evade")
-                room_broadcast(code, "np_banner", {"name": f"🥊 {st.name}（葛木宗一郎）", "np_name": "無拍子・蛇之擊", "np_type": "attack"})
+                room_broadcast(code, "np_banner", {
+                    "name": f"🥊 {st.name}（葛木宗一郎）",
+                    "np_name": "無拍子・蛇之擊",
+                    "np_type": "attack",
+                    "is_skill": True,
+                })
                 room_broadcast(code, "sfx", {"kind": "np"})
                 continue
             is_bond_np = st.has_bond_np()
@@ -1310,7 +1346,7 @@ def resolve_group_duel(code: str, d: dict):
         b = next((o for o in opps if o.pid == chosen_pid), random.choice(opps))
         mb = d["choices"].get(b.pid, "strike")
 
-        # 葛木宗一郎專屬大招「無拍子・蛇之擊」
+        # 葛木宗一郎專屬絕技「無拍子・蛇之擊」
         if ma == "np" and a.master["id"] == "kuzuki" and a.kuzuki_on_field:
             first_hit = b.pid not in a.kuzuki_hit_targets
             a.kuzuki_hit_targets.add(b.pid)
@@ -1322,7 +1358,7 @@ def resolve_group_duel(code: str, d: dict):
                 apply_damage_to(b, ult_dmg)
                 a.dmg_dealt += ult_dmg
                 tag = "（初見殺 +10！）" if first_hit else ""
-                add_log(code, f"🥊【無拍子・蛇之擊】{a.name} 施展暗殺拳擊中 {b.name}，造成 {ult_dmg} 點固傷{tag}！", "combat")
+                add_log(code, f"🥊【絕技｜無拍子・蛇之擊】{a.name} 施展暗殺拳擊中 {b.name}，造成 {ult_dmg} 點固傷{tag}！", "combat")
             da = ult_dmg
         else:
             if mb == "np" and b.np_type == "attack" and a.master["id"] == "bazett" and a.master_active:
@@ -1391,6 +1427,8 @@ def resolve_group_duel(code: str, d: dict):
                 if da > 0 and r.get("mana_surge"): da = int(da * 1.2)
                 if da > 0 and weather == "fog" and a.servant_class == "Assassin": da = int(da * 1.15)
                 if da > 0 and weather == "mud": da = int(da * 1.15)
+                if da > 0 and d["loc"] in ("冬木大橋", "城郊森林"): da = int(da * 1.10)
+                if da > 0 and ma == "ambush" and d["loc"] in ("冬木港", "邊境荒野"): da = int(da * 1.15)
                 if da > 0 and a.has_arrogance and r["round_num"] < 10: da = int(da * 0.95)
                 if da > 0 and a.master["id"] == "darnic" and a.hp < a.max_hp * 0.5: da = int(da * 1.15)
                 if da > 0 and a.servant_class == "Avenger": da = int(da * (1.25 if a.hp < a.max_hp * 0.30 else (1.15 if a.hp < a.max_hp * 0.60 else 1.0)))
@@ -1564,8 +1602,9 @@ def finish_night_to_day(code: str):
             st.hp = min(st.max_hp, st.hp + 6); st.mp = min(st.max_mp, st.mp + 6)
         if st.master["id"] == "irisviel":
             st.hp = min(st.max_hp, st.hp + 5)
-        if st.master["id"] == "kuzuki" and not st.kuzuki_on_field and st.kuzuki_hp < st.kuzuki_max_hp:
+        if st.master["id"] == "kuzuki" and not st.kuzuki_on_field and not st.kuzuki_switched_this_turn and st.kuzuki_hp < st.kuzuki_max_hp:
             st.kuzuki_hp = min(st.kuzuki_max_hp, st.kuzuki_hp + 5)
+        st.kuzuki_switched_this_turn = False
         if st.master["id"] == "ayaka_sf" and st.hp < st.max_hp * 0.5:
             st.mp = min(st.max_mp, st.mp + 6)
         if st.has_mc("chaldea"): st.hp = min(st.max_hp, st.hp + 5)
@@ -2034,9 +2073,14 @@ def on_night_action(data):
         else:
             if st.master["id"] == "wodime": st.mp = min(st.max_mp, st.mp + 8)
             t = random.choice(others)
-            msg = f"你發現 {t.name} 今晚在「{t.location}」（職階偏向：{t.servant_class}）！"
-            if weather == "dry" or "hakuno_info" in st.ap_buffs: msg += f"\n💧 對方剩餘魔力：{t.mp}/{t.max_mp} MP。"
-            if weather == "mud": msg += f"\n🩸【黑泥感應】對方今晚{'【已加固陣地】' if t.fortified else '【未加固】'}。"
+            hp_info = f"❤️ 剩餘血量：{t.hp}/{t.max_hp} HP"
+            if t.master["id"] == "kuzuki":
+                hp_info += f"（葛木 HP：{t.kuzuki_hp}/{t.kuzuki_max_hp}・{'親自迎戰中' if t.kuzuki_on_field else '後排待機'}）"
+            msg = f"你發現 {t.name} 今晚在「{t.location}」（職階偏向：{t.servant_class}）！\n{hp_info}"
+            if weather == "dry" or "hakuno_info" in st.ap_buffs:
+                msg += f"\n💧 對方剩餘魔力：{t.mp}/{t.max_mp} MP。"
+            if weather == "mud" or st.location in ("遠坂邸", "空中庭園"):
+                msg += f"\n🏰 目標陣地：{'【已加固陣地】' if t.fortified else '【未加固】'}。"
             emit("private_msg", {"title": "🔭 夜間偵察", "body": msg})
     else:
         st.night_action = act
@@ -2142,11 +2186,12 @@ def on_cast_master(data):
         st.mp -= 15; st.hp = min(st.max_hp, st.hp + 22); extra = "\n→ 已消耗 15 MP，回復 +22 HP 並獲得本回合減傷 20%！"
     elif m["id"] == "kuzuki":
         st.kuzuki_on_field = not st.kuzuki_on_field
+        st.kuzuki_switched_this_turn = True
         st.master_cd = 1
         if st.kuzuki_on_field:
-            extra = f"\n→ 葛木宗一郎親自踏上戰線！（葛木 HP：{st.kuzuki_hp}/{st.kuzuki_max_hp}）\n   本回合改用專屬大招【無拍子・蛇之擊】"
+            extra = f"\n→ 葛木宗一郎親自踏上戰線！（葛木 HP：{st.kuzuki_hp}/{st.kuzuki_max_hp}）\n   本回合改用絕技【無拍子・蛇之擊】"
         else:
-            extra = "\n→ 戰線交還給從者，葛木退居幕後回復體力。"
+            extra = "\n→ 戰線交還給從者，葛木退居幕後（本回合不觸發後排回血）。"
     elif m["id"] == "ayaka_sf":
         st.hp = min(st.max_hp, st.hp + 10); st.mp = min(st.max_mp, st.mp + 8)
         extra = "\n→ 回復 +10 HP / +8 MP，本回合減傷 25%（受擊則下回合普攻 +12%）！"
