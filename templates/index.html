@@ -602,10 +602,10 @@
     document.getElementById("sfx-game-btn").textContent = sfxEnabled ? "🔊" : "🔇";
   }
 
-  function showNpBanner(name, npName, isMaster = false) {
+  function showNpBanner(name, npName, isMaster = false, customSub = "") {
     const b = document.getElementById("np-banner");
     b.classList.toggle("master-mode", !!isMaster);
-    document.getElementById("np-banner-sub").textContent = isMaster ? `${name} — 御主主動技` : `${name} — 寶具解放`;
+    document.getElementById("np-banner-sub").textContent = customSub || (isMaster ? `${name} — 御主主動技` : `${name} — 寶具解放`);
     document.getElementById("np-banner-main").textContent = isMaster ? `「${npName}」` : `《${npName}》`;
     b.classList.add("show");
     setTimeout(() => b.classList.remove("show"), 2600);
@@ -925,7 +925,13 @@
     document.getElementById("ally-modal-bg").classList.remove("hidden");
   });
   socket.on("sfx", d => playSfx(d.kind));
-  socket.on("np_banner", d => showNpBanner(d.name, d.np_name, false));
+  socket.on("np_banner", d => {
+    if (d.is_skill) {
+      showNpBanner(d.name, d.np_name, true, `${d.name} — 絕技發動`);
+    } else {
+      showNpBanner(d.name, d.np_name, false);
+    }
+  });
   socket.on("master_banner", d => showNpBanner(d.name, d.quote, true));
   socket.on("bond_update", d => {
     if (d && d.servant_name && typeof d.points === "number") {
@@ -1036,7 +1042,12 @@
       `;
       if (st.phase === "equip" && !m.mystic_code) document.getElementById("mc-choices").innerHTML = m.mystic_choices.map(mc => `<div class="mc-card" onclick="pickMC('${mc.id}')"><b style="color:var(--gold-bright)">${mc.name}</b><div class="small" style="margin-top:6px;">${mc.desc}</div></div>`).join("");
       if (st.phase === "day") {
-        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`).join("");
+        const locFx = st.loc_effects || {};
+        document.getElementById("loc-btns").innerHTML = st.avail_locs.map(loc => {
+          const fx = locFx[loc];
+          const tip = fx ? `【${fx.name}】${fx.desc}` : "";
+          return `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" title="${tip}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`;
+        }).join("");
         const curAp = (typeof m.ap === "number") ? m.ap : 3;
         document.getElementById("ap-val").textContent = String(curAp);
         const usedMap = m.ap_used_map || {};
