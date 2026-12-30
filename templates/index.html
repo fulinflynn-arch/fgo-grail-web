@@ -172,6 +172,9 @@
         <span class="tag tag-creator hidden" id="lobby-title-badge">【見習御主】</span>
         <span class="tag">魔力稜鏡：<span id="prism-count">100</span></span>
         <select id="relic-select" onchange="selectedRelic = this.value"><option value="">不攜帶聖遺物</option></select>
+        <select id="creator-master-select" class="hidden" style="border-color:#ffd700; color:#ffe98a;">
+          <option value="">👑 管理員：隨機御主</option>
+        </select>
       </div>
       <div class="row">
         <select id="room-mode"><option value="ffa">混戰／單挑（2～7 人）</option><option value="team7v7">團體戰 7v7</option></select>
@@ -647,6 +650,16 @@
     syncTitleHud();
   }
 
+  function renderCreatorMasterSelect() {
+    const sel = document.getElementById("creator-master-select");
+    if (!sel) return;
+    sel.classList.toggle("hidden", !isCreatorAcc);
+    if (!isCreatorAcc) return;
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">👑 管理員：隨機御主</option>` +
+      MASTER_POOL.map(m => `<option value="${m.id}" ${prev === m.id ? 'selected' : ''}>👑 ${m.name}</option>`).join("");
+  }
+
   function saveLocal() {
     localStorage.setItem("hgw_name", myName);
     localStorage.setItem("hgw_title", myTitle);
@@ -663,6 +676,7 @@
     document.getElementById("player-name").value = myName;
     syncTitleHud();
     renderTitleSelect();
+    renderCreatorMasterSelect();
   }
   saveLocal();
 
@@ -862,8 +876,27 @@
     });
   }
   function getName() { const v = document.getElementById("player-name").value.trim(); if (v) { myName = v; saveLocal(); } return myName || "無名御主"; }
-  function createRoom() { socket.emit("create_room", { name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, mode: document.getElementById("room-mode")?.value || "ffa", bond_pts: servantBondPts }); }
-  function joinRoom(codeOverride) { const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase(); if (!code) return showModal("提示", "請輸入房號。"); socket.emit("join_room_req", { code, name: getName(), title: myTitle, pid: myPid, relic: selectedRelic || null, bond_pts: servantBondPts }); }
+  function createRoom() {
+    const pref = isCreatorAcc ? (document.getElementById("creator-master-select")?.value || null) : null;
+    socket.emit("create_room", {
+      name: getName(), title: myTitle, pid: myPid,
+      relic: selectedRelic || null,
+      mode: document.getElementById("room-mode")?.value || "ffa",
+      bond_pts: servantBondPts,
+      preferred_master: pref,
+    });
+  }
+  function joinRoom(codeOverride) {
+    const code = (codeOverride || document.getElementById("join-code").value || "").trim().toUpperCase();
+    if (!code) return showModal("提示", "請輸入房號。");
+    const pref = isCreatorAcc ? (document.getElementById("creator-master-select")?.value || null) : null;
+    socket.emit("join_room_req", {
+      code, name: getName(), title: myTitle, pid: myPid,
+      relic: selectedRelic || null,
+      bond_pts: servantBondPts,
+      preferred_master: pref,
+    });
+  }
   function addAI() { socket.emit("add_ai", { code: currentRoom }); }
   function fillAI() { socket.emit("fill_ai", { code: currentRoom }); }
   function startGame() { socket.emit("start_game", { code: currentRoom }); }
