@@ -107,6 +107,8 @@
     .weather-strip.w-fog   { border-color: #b8c2cc; background: linear-gradient(90deg, rgba(64,74,84,0.9), rgba(20,24,30,0.92)); }
     .weather-strip.w-mud   { border-color: #e05a6d; background: linear-gradient(90deg, rgba(110,20,34,0.92), rgba(28,12,18,0.94)); }
     .weather-strip.w-dry   { border-color: #f0b45c; background: linear-gradient(90deg, rgba(102,68,20,0.92), rgba(26,18,12,0.94)); }
+    .weather-strip.w-fireworks { border-color: #ff6b6b; background: linear-gradient(90deg, rgba(130,24,42,0.92), rgba(48,22,14,0.94)); }
+    .weather-strip.w-snow      { border-color: #9be7ff; background: linear-gradient(90deg, rgba(28,64,96,0.92), rgba(14,24,38,0.94)); }
     .weather-strip .w-title { font-weight: 700; font-size: 0.96rem; color: #fff6e0; white-space: nowrap; }
     .weather-strip .w-desc  { font-size: 0.84rem; color: #f0e8d5; line-height: 1.45; }
 
@@ -176,7 +178,7 @@
 
 <div class="container">
   <header>
-    <div class="en-sub">Fate / Holy Grail War · V3.0</div>
+    <div class="en-sub">Fate / Holy Grail War · V3.1 · 2027 新春祭</div>
     <h1>冬木市・聖杯戰爭</h1>
   </header>
 
@@ -308,7 +310,8 @@
         <span class="ap-badge">⚡ 行動點 AP：<b id="ap-val">3</b>/3</span>
       </div>
 
-      <div id="loc-btns" class="row" style="margin-bottom:12px;"></div>
+      <div id="loc-btns" class="row" style="margin-bottom:6px;"></div>
+      <div id="loc-effect-bar" class="small" style="color:var(--gold-bright); margin-bottom:12px;">點選或查看據點以確認特殊能力。</div>
 
       <div class="small" style="color:var(--gold); margin-bottom:6px;">▍V3.0 御主戰術指令（消耗 AP・每回合補滿）</div>
       <div id="ap-actions-grid" class="ap-grid"></div>
@@ -428,7 +431,7 @@
   // === YouTube 背景音樂播放清單控制 ===
   const BGM_VIDEO_ID = "hsEhV8AiDp4";
   const BGM_PLAYLIST_ID = "PLstypouXozsEjr6HtPe_dOgWIUTG15YKe";
-  const BGM_START_INDEX = 8; // 播放清單第 9 首（0 起算）
+  const BGM_START_INDEX = 8;
   let bgmEnabled = (localStorage.getItem("hgw_bgm") !== "0");
   let ytPlayer = null;
   let ytReady = false;
@@ -517,7 +520,6 @@
     return { lv: cur.lv, title: cur.title, pts: p, nextNeed: nextRow ? (nextRow.need - p) : 0, nextTotal: nextRow ? nextRow.need : 20, pct: nextRow ? Math.min(100, Math.round((p / nextRow.need) * 100)) : 100 };
   }
 
-  // V3.0 通用 6 項戰術指令前端對照
   const V3_COMMON_AP_UI = [
     { id: "bond",   name: "🤝 交流／磨合",   costTxt: "1 AP・羈絆 +1(+2)" },
     { id: "supply", name: "⚡ 魔力供給",     costTxt: "1 AP・-12 HP / +18 MP" },
@@ -527,7 +529,6 @@
     { id: "jam",    name: "🚫 魔術干擾",     costTxt: "2 AP・-10 MP / 封對手" },
   ];
 
-  // V3.0 全 26 位一般御主專屬 AP1 行動前端對照（葛木宗一郎採雙形態動態顯示）
   const V3_MASTER_AP_UI = {
     "蒼崎青子":                 { id: "aoko_load",        name: "魔彈裝填",       ap: 1, costTxt: "1 AP・普攻 +10%" },
     "久遠寺有珠":               { id: "alice_ploy",       name: "Ploy 警戒",      ap: 2, costTxt: "2 AP・減傷 20% + 反傷" },
@@ -557,7 +558,6 @@
     "沙條綾香":                 { id: "ayaka_evade",      name: "危機迴避",       ap: 1, costTxt: "1 AP・撤退+15%/未遇+8HP" },
   };
 
-  // V3.0 全 26 位一般御主專屬 AP2 行動前端對照
   const V3_MASTER_AP2_UI = {
     "遠坂凜":                   { id: "rin_dual_charge",   name: "雙重魔力充填",   ap: 1, costTxt: "1 AP・+12(+20) MP" },
     "遠坂時臣":                 { id: "tokiomi_resonance", name: "魔術禮裝共鳴",   ap: 2, costTxt: "2 AP・-10 MP / 寶傷+15%" },
@@ -619,7 +619,6 @@
     return `<div class="master-badge-avatar">${fallbackChar}</div>`;
   }
 
-  // === Web Audio 簡易音效引擎 ===
   const audioCtx = (window.AudioContext || window.webkitAudioContext) ? new (window.AudioContext || window.webkitAudioContext)() : null;
   function playSfx(kind) {
     if (!sfxEnabled || !audioCtx) return;
@@ -721,6 +720,16 @@
     renderCreatorMasterSelect();
   }
   saveLocal();
+
+  // 2027 新年登入禮（防重複領）
+  (function claimNewYearGiftOnce() {
+    const key = "hgw_ny_2027_claimed";
+    if (localStorage.getItem(key) === "1") return;
+    localStorage.setItem(key, "1");
+    prisms += 88;
+    saveLocal();
+    setTimeout(() => showModal("🧧 2027 新春登入禮", "恭喜獲得新春開運稜鏡 +88（每帳號限領 1 次）！"), 500);
+  })();
 
   function openTransferModal() { document.getElementById("tf-current-code").textContent = transferCode || "尚未綁定"; document.getElementById("transfer-modal-bg").classList.remove("hidden"); }
   function closeTransferModal() { document.getElementById("transfer-modal-bg").classList.add("hidden"); }
@@ -1093,7 +1102,7 @@
       saveLocal();
     }
     const bondLine = (meR && meR.bond_gain) ? `\n• 本局羈絆成長：+${meR.bond_gain}` : "";
-    const text = `${d.winner_text}\n\n【賽後戰報】\n• 總回合數：${rep.rounds || 1} 回合\n• 本場 MVP（最高傷害）：${rep.mvp_name}（${rep.mvp_dmg} 傷）\n• 真名看破王：${rep.det_name}（${rep.det_cnt} 次）${bondLine}` + (meR ? `\n\n你的名次：第 ${meR.rank} 名｜獲得稜鏡：+${meR.gain}` : "");
+    const text = `${d.winner_text}\n\n【賽後戰報】\n• 總回合數：${rep.rounds || 1} 回合\n• 本場 MVP（最高傷害）：${rep.mvp_name}（${rep.mvp_dmg} 傷）\n• 真名看破王：${rep.det_name}（${rep.det_cnt} 次）\n• 寶具／絕技解放次數：${rep.np_casts || 0} 次${bondLine}` + (meR ? `\n\n你的名次：第 ${meR.rank} 名｜獲得稜鏡：+${meR.gain}` : "");
     lastReportText = text;
     showModal("聖杯戰爭・終局", text, true);
   });
@@ -1102,7 +1111,7 @@
     currentPhase = st.phase;
     document.getElementById("phase-badge").textContent = { lobby: "待機中", equip: "禮裝擇定", day: "白晝", night: "黑夜", combat: "遭遇戰", ended: "終局" }[st.phase] || st.phase;
     document.getElementById("round-badge").textContent = `第 ${st.round_num} 回合`;
-    const wIcon = { clear: "🌤️", fog: "🌫️", mud: "🩸", dry: "💧" }[st.weather] || "🌤️";
+    const wIcon = { clear: "🌤️", fog: "🌫️", mud: "🩸", dry: "💧", fireworks: "🎆", snow: "❄️" }[st.weather] || "🌤️";
     document.getElementById("weather-badge").textContent = `${wIcon} ${st.weather_name || "晴朗之夜"}`;
     document.getElementById("weather-desc").textContent = st.weather_desc || "魔力流通穩定，無特殊環境效果。";
     const ws = document.getElementById("weather-strip");
@@ -1180,6 +1189,12 @@
           const tip = fx ? `【${fx.name}】${fx.desc}` : "";
           return `<button class="${m.location === loc ? 'btn-gold' : 'btn-dark'}" title="${tip}" ${(m.fortified && m.location !== loc) ? 'disabled' : ''} onclick="pickLoc('${loc}')">${loc}</button>`;
         }).join("");
+        const curLoc = m.location || st.avail_locs[0] || "";
+        const curFx = locFx[curLoc];
+        document.getElementById("loc-effect-bar").textContent = curFx
+          ? `📍 目前據點「${curLoc}」—【${curFx.name}】：${curFx.desc}`
+          : "📍 尚未選擇據點";
+
         const curAp = (typeof m.ap === "number") ? m.ap : 3;
         document.getElementById("ap-val").textContent = String(curAp);
         const usedMap = m.ap_used_map || {};
@@ -1267,7 +1282,8 @@
     document.getElementById("players-list").innerHTML = st.players.map(p => {
       const hpTxt = (p.hp === null || p.hp === undefined) ? "??/??" : `${p.hp}/${p.max_hp}`;
       const mpTxt = (p.mp === null || p.mp === undefined) ? "??/??" : `${p.mp}/${p.max_mp}`;
-      return `<div class="item-box ${p.alive ? '' : 'dead'}"><span class="tag tag-creator">${p.title || ''}</span> <b style="color:var(--gold-bright)">${p.name}</b>｜御主：${p.master_name}<div class="small">HP ${hpTxt}｜MP ${mpTxt}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div>`;
+      const locTxt = p.location ? `｜據點：${p.location}` : "";
+      return `<div class="item-box ${p.alive ? '' : 'dead'}"><span class="tag tag-creator">${p.title || ''}</span> <b style="color:var(--gold-bright)">${p.name}</b>｜御主：${p.master_name}<div class="small">HP ${hpTxt}｜MP ${mpTxt}${locTxt}｜${p.true_name ? `${p.servant_class}・${p.true_name}` : '真名隱匿'}</div></div>`;
     }).join("");
     const lb = document.getElementById("log-box");
     if (lb && st.logs && st.logs.length !== lastLogLen) { lastLogLen = st.logs.length; lb.innerHTML = st.logs.map(l => `<div class="log-line log-${l.kind}">${l.text}</div>`).join(""); lb.scrollTop = lb.scrollHeight; }
