@@ -26,7 +26,7 @@ MODEL_CANDIDATES = [
 ai_client = genai.Client(api_key=GEMINI_API_KEY) if GEMINI_API_KEY else None
 
 # ==========================================
-# V3.0 平衡紅線集中常數（內測後可直接改這裡）
+# V3.0 / V3.1 平衡紅線集中常數（內測後可直接改這裡）
 # ==========================================
 V3_MAX_AP = 3
 V3_MAX_EXTRA_FLAT_DMG = 45   # 單回合額外固定傷害上限
@@ -214,7 +214,7 @@ ALL_TITLES = [
     "【根源的追求者】", "【歷戰的魔術師】", "【冬木的生存者】", "【常勝之王】",
     "【冠位御主】", "【聖杯的寵兒】", "【秘匿觀測者】", "【冠位情報師】",
     "【千里眼・EX】", "【梅林的真傳】", "【英靈召喚師】", "【迦勒底的紀錄者】",
-    "【命定的契約者】", CREATOR_TITLE,
+    "【命定的契約者】", "【2027 迎春御主】", CREATOR_TITLE,
 ]
 
 def _compute_title(wins: int, games: int, reveals: int, is_creator: bool = False, dex_cnt: int = 0, bond_cnt: int = 0) -> str:
@@ -266,10 +266,12 @@ SERVANT_BOND_PROMPT = """你現在是《Fate/Grand Order》的從者「{servant_
 - 可以使用引號「」包住台詞，可適度加一點動作或神態描寫。"""
 
 WEATHER_POOL = {
-    "clear": {"name": "晴朗之夜", "desc": "魔力流通穩定，無特殊環境效果。"},
-    "fog":   {"name": "濃霧之夜", "desc": "早/夜偵察易受濃霧干擾（艾梅洛閣下II／靜希草十郎／領域外生命無視）；Assassin 傷害 +15%。"},
-    "mud":   {"name": "黑泥湧動", "desc": "休整回復減半、全傷 +15%；偵察額外感應目標 HP 區間／是否加固。"},
-    "dry":   {"name": "魔力枯竭", "desc": "寶具消耗 MP +15；早上情報額外 +5 MP，夜偵察可看穿目標 MP。"},
+    "clear":     {"name": "晴朗之夜", "desc": "魔力流通穩定，無特殊環境效果。"},
+    "fog":       {"name": "濃霧之夜", "desc": "早/夜偵察易受濃霧干擾（艾梅洛閣下II／靜希草十郎／領域外生命無視）；Assassin 傷害 +15%。"},
+    "mud":       {"name": "黑泥湧動", "desc": "休整回復減半、全傷 +15%；偵察額外感應目標 HP 區間／是否加固。"},
+    "dry":       {"name": "魔力枯竭", "desc": "寶具消耗 MP +15；早上情報額外 +5 MP，夜偵察可看穿目標 MP。"},
+    "fireworks": {"name": "除夕煙火", "desc": "煙火映照冬木夜空：遭遇戰傷害 +10%，夜間偵察干擾率 +15%。"},
+    "snow":      {"name": "初雪瑞兆", "desc": "瑞雪兆豐年：休整額外 +5 HP，白晝進入時額外 +5 MP。"},
 }
 
 SERVANT_RIVALRIES = [
@@ -892,7 +894,7 @@ class PlayerState:
         if self.has_kings_contempt: res.append("王之蔑視（debuff：禁用寶具；教會決戰、存活≤2人或自身HP<35%時解封）")
         return res
 
-    def to_public(self, viewer_pid: str | None = None, can_see_stats: bool = True) -> dict:
+    def to_public(self, viewer_pid: str | None = None, can_see_stats: bool = True, can_see_loc: bool = False) -> dict:
         show_stats = can_see_stats or (self.pid == viewer_pid) or not self.alive
         return {
             "pid": self.pid, "name": self.name, "title": self.title, "team": self.team, "is_ai": self.is_ai,
@@ -900,6 +902,7 @@ class PlayerState:
             "mc_name": self.mystic_code["name"] if self.mystic_code else None,
             "hp": self.hp if show_stats else None, "max_hp": self.max_hp if show_stats else None,
             "mp": self.mp if show_stats else None, "max_mp": self.max_mp if show_stats else None,
+            "location": self.location if (can_see_loc or self.pid == viewer_pid) else None,
             "seals": self.command_seals, "alive": self.alive, "fortified": self.fortified,
             "revealed": self.revealed,
             "servant_class": self.servant_class if (self.revealed or not self.alive) else None,
@@ -909,7 +912,7 @@ class PlayerState:
         }
 
     def to_private(self, weather: str = "clear") -> dict:
-        d = self.to_public(viewer_pid=self.pid, can_see_stats=True)
+        d = self.to_public(viewer_pid=self.pid, can_see_stats=True, can_see_loc=True)
         d.update({
             "servant_class": self.servant_class, "rarity": self.rarity, "true_name": self.true_name,
             "np_name": self.np_name, "np_type": self.np_type, "np_target_type": self.np_target_type,
@@ -991,7 +994,7 @@ def sync_room(code: str):
         players_pub = []
         for st in r["states"].values():
             is_ally = bool(viewer and ((viewer.team is not None and st.team == viewer.team) or _are_allied(r, pid, st.pid)))
-            players_pub.append(st.to_public(viewer_pid=pid, can_see_stats=is_ally))
+            players_pub.append(st.to_public(viewer_pid=pid, can_see_stats=is_ally, can_see_loc=is_ally))
         me = viewer.to_private(w_key) if viewer else None
         duel_info = None
         for d in r["duels"]:
@@ -1021,6 +1024,7 @@ def _build_battle_report(r: dict) -> dict:
         "mvp_dmg": mvp.dmg_dealt if mvp else 0,
         "det_name": detective.name if detective and detective.reveals_done > 0 else "無",
         "det_cnt": detective.reveals_done if detective else 0,
+        "np_casts": r.get("np_casts", 0),
     }
 
 def check_win(code: str) -> bool:
@@ -1056,7 +1060,7 @@ def trigger_random_event(code: str):
     if len(alive) < 2: return
     r["bounty_pid"] = None; r["bounty_claimed_this_round"] = False; r["mana_surge"] = False
     if random.random() > 0.55 and not r.get("quiet_night", False): return
-    event = random.choice(["mana_surge", "collapse", "bounty"])
+    event = random.choice(["mana_surge", "collapse", "bounty", "new_year_red_envelope"])
     locs, church_name = get_room_locs(r)
     if event == "mana_surge":
         r["mana_surge"] = True
@@ -1073,6 +1077,10 @@ def trigger_random_event(code: str):
         target = max(alive, key=lambda s: (s.command_seals, s.hp))
         r["bounty_pid"] = target.pid
         add_log(code, f"🎯【突發事件｜獵殺令】鎖定【{target.name}】！首擊者 +20 HP/+20 MP/+20 稜鏡，補刀 +10 稜鏡！", "death")
+    elif event == "new_year_red_envelope":
+        for st in alive:
+            st.bounty_prisms += 15
+        add_log(code, "🧧【新春事件｜壓歲稜鏡】全場存活御主本局結算額外 +15 稜鏡！", "win")
 
 def advance_to_night(code: str):
     r = ROOMS[code]; r["phase"] = "night"
@@ -1085,12 +1093,18 @@ def advance_to_night(code: str):
         if not st.location or st.location in r["blocked_locations"]: st.location = random.choice(avail); st.fortified = False
         st.night_action = None
         if st.is_ai:
-            if st.location == church_name and church_safe: st.night_action = "church_chat"
-            elif st.hp < 90: st.night_action = "rest"
-            elif st.hp < 60: st.night_action = "flee"
+            if st.location == church_name and church_safe:
+                st.night_action = "church_chat"
+            elif st.hp < st.max_hp * 0.30 and random.random() < 0.65:
+                st.night_action = "flee"
+            elif st.hp < st.max_hp * 0.55 or st.mp < st.max_mp * 0.30:
+                st.night_action = "rest"
+            elif st.location in ("冬木港", "邊境荒野") and random.random() < 0.45:
+                st.night_action = "sabotage"
             else:
                 st.night_action = random.choice(["fight", "fight", "fortify", "sabotage"])
-                if st.night_action == "fortify": st.fortified = True
+                if st.night_action == "fortify":
+                    st.fortified = True
         else: has_human_pending = True
     room_broadcast(code, "sfx", {"kind": "night"})
     add_log(code, f"🌙 第 {r['round_num']} 夜降臨！請各位御主選擇今晚的夜晚行動。", "phase")
@@ -1152,7 +1166,7 @@ def resolve_night(code: str):
         encountered = any((fs[i].team is None or fs[i].team != fs[j].team) and not _are_allied(r, fs[i].pid, fs[j].pid) for i in range(len(fs)) for j in range(i + 1, len(fs)))
         for s in fs:
             if s.night_action == "rest":
-                base_hg = 15 + (5 if s.servant_class == "Archer" else 0) + (5 if s.master["id"] == "ritsuka" else 0) + (10 if s.master["id"] == "darnic" and s.hp < s.max_hp * 0.5 else 0) + (10 if s.has_iron_will else 0)
+                base_hg = 15 + (5 if s.servant_class == "Archer" else 0) + (5 if s.master["id"] == "ritsuka" else 0) + (10 if s.master["id"] == "darnic" and s.hp < s.max_hp * 0.5 else 0) + (10 if s.has_iron_will else 0) + (5 if weather == "snow" else 0)
                 base_mg = 20 + (10 if s.master["id"] == "ritsuka" else 0) + (10 if s.has_golden_rule else 0) + (12 if s.master["id"] == "illya" else 0) + (10 if s.has_mc("mage_assoc") else 0) + (8 if s.location in ("遠坂邸", "空中庭園") else 0)
                 if weather == "mud" and not s.has_outer_realm: base_hg //= 2; base_mg //= 2
                 if s.healing_halved: base_hg //= 2; base_mg //= 2
@@ -1301,6 +1315,7 @@ def resolve_group_duel(code: str, d: dict):
     for pid in active_pids:
         st = r["states"][pid]; mv = d["choices"].get(pid, "strike")
         if mv == "np":
+            r["np_casts"] = r.get("np_casts", 0) + 1
             if st.master["id"] == "kuzuki" and st.kuzuki_on_field:
                 st.mp = max(0, st.mp - 40)
                 st.ap_buffs.add("kuzuki_ult_evade")
@@ -1382,6 +1397,7 @@ def resolve_group_duel(code: str, d: dict):
                 da = max(18, calc_raw_dmg(a, "np"))
                 if r.get("mana_surge"): da = int(da * 1.2)
                 if weather == "mud": da = int(da * 1.15)
+                if weather == "fireworks": da = int(da * 1.10)
                 if a.has_arrogance and r["round_num"] < 10: da = int(da * 0.95)
                 if b.pid in support_dr_pids: da = max(10, int(da * 0.50))
                 apply_damage_to(b, da); a.dmg_dealt += da
@@ -1427,6 +1443,7 @@ def resolve_group_duel(code: str, d: dict):
                 if da > 0 and r.get("mana_surge"): da = int(da * 1.2)
                 if da > 0 and weather == "fog" and a.servant_class == "Assassin": da = int(da * 1.15)
                 if da > 0 and weather == "mud": da = int(da * 1.15)
+                if da > 0 and weather == "fireworks": da = int(da * 1.10)
                 if da > 0 and d["loc"] in ("冬木大橋", "城郊森林"): da = int(da * 1.10)
                 if da > 0 and ma == "ambush" and d["loc"] in ("冬木港", "邊境荒野"): da = int(da * 1.15)
                 if da > 0 and a.has_arrogance and r["round_num"] < 10: da = int(da * 0.95)
@@ -1581,6 +1598,7 @@ def finish_night_to_day(code: str):
         r["weather"] = w_key
         w = WEATHER_POOL[w_key]
         add_log(code, f"🌤️【天氣變化｜{w['name']}】{w['desc']}", "phase")
+    weather = r.get("weather", "clear")
 
     for st in r["states"].values():
         if not st.alive: continue
@@ -1597,6 +1615,8 @@ def finish_night_to_day(code: str):
         if st.cc_immune_turns > 0: st.cc_immune_turns -= 1
         if st.alive_rounds == 3:
             st.bond_pts += 1; st.bond_gain_this_game += 1
+        if weather == "snow":
+            st.mp = min(st.max_mp, st.mp + 5)
         if st.master["id"] == "rin": st.mp = min(st.max_mp, st.mp + 5)
         if st.master["id"] == "alice" and st.fortified:
             st.hp = min(st.max_hp, st.hp + 6); st.mp = min(st.max_mp, st.mp + 6)
@@ -1626,10 +1646,54 @@ def finish_night_to_day(code: str):
     add_log(code, f"☀️ 第 {r['round_num']} 回合早上開始！已補滿 3 AP，請選擇據點與戰術行動。", "phase")
     trigger_random_event(code); sync_room(code)
 
+SERVANT_LORE_MAP = {
+    "阿爾托莉雅": "拔出選定之劍的不列顛騎士王，背負王國命運與理想。",
+    "吉爾伽美什": "烏魯克最古的英雄王，坐擁天下財寶與開闢天地之劍。",
+    "衛宮": "磨礪「正義夥伴」理想的紅衣弓兵，以心象世界投影萬劍。",
+    "斯卡哈": "統治異境「影之國」的槍術大師，弒神與培養無數英雄之師。",
+    "伊斯坎達爾": "馳騁歐亞大陸的馬其頓征服王，以豪邁胸襟率領王之軍勢。",
+    "梅林": "阿瓦隆的冠位花之魔術師，愛看熱鬧卻又引導星之命運。",
+    "山之翁": "暗殺教團初代首領，敲響晚鐘宣告死亡的幽谷老人。",
+    "赫拉克勒斯": "希臘神話最偉大的半神大英雄，憑藉剛力與不屈突破十二試煉。",
+    "貞德": "受神諭引導的奧爾良聖女，高舉旗幟守護眾生與秩序。",
+    "貞德〔Alter〕": "因復仇願望誕生的黑焰龍之魔女，誓言焚盡一切虛偽。",
+    "庫・丘林": "阿爾斯特的光之子，手持必中之魔槍馳騁戰場的豪爽槍兵。",
+    "摩根": "統治妖精國不列顛的冬之女王，以壓倒性魔術編織統治。",
+    "項羽": "西楚霸王，以機關兵之軀與預知未來之眼力能扛鼎的武將。",
+    "奧斯曼狄斯": "埃及神王法老，駕馭太陽船與大神殿俯瞰凡塵。",
+    "恩奇都": "神明所造的天之鎖，英雄王唯一認定並肩的摯友。",
+    "織田信長": "第六天魔王，以火槍陣與革新之焰顛覆戰國時代。",
+    "沖田總司": "新選組一番隊組長，憑藉神速無明三段突刺聞名的劍客。",
+    "諸葛孔明": "蜀漢丞相與天才軍師，以石兵八陣與忠誠名垂青史。",
+    "司馬懿": "魏晉權謀之主，擅長隱忍與推演大局的宿敵軍師。",
+    "兩儀式": "擁有直死之魔眼的少女，能看穿並切斷萬物之死線。",
+    "理查一世": "英格蘭的獅心王，崇敬騎士王、豪放高歌的熱血王者。",
+    "美狄亞": "科爾基斯的背叛魔女，以神代魔術編織陣地與陷阱。",
+    "美杜莎": "戈爾貢三姊妹末妹，騎乘天馬珀伽索斯的沉默守護者。",
+    "瑪修": "迦勒底的盾兵少女，承繼圓桌之盾守護前輩與人理。",
+}
+
+def _get_servant_intro(name: str, cls_name: str, np_name: str = "") -> str:
+    for kw, text in SERVANT_LORE_MAP.items():
+        if kw in name:
+            return text
+    if np_name and np_name != "固有寶具" and "固有寶具" not in np_name:
+        return f"持寶具《{np_name}》現界之英靈 {name}。"
+    return f"回應聖杯召喚現界的傳說英靈「{name}」。"
+
 @app.route("/")
 def index():
     pool = load_fgo_pool()
-    all_servants_lite = [{"name": s["name"], "cls": s["class"], "rarity": s["rarity"], "art": s.get("art_url", "")} for s in pool]
+    all_servants_lite = [
+        {
+            "name": s["name"],
+            "cls": s["class"],
+            "rarity": s["rarity"],
+            "art": s.get("art_url", ""),
+            "desc": _get_servant_intro(s["name"], s["class"], s.get("np", "")),
+        }
+        for s in pool
+    ]
     return render_template(
         "index.html",
         relic_pool=RELIC_POOL,
@@ -1715,7 +1779,7 @@ def on_create_room(data):
         "states": {}, "started": False, "phase": "lobby", "round_num": 1,
         "weather": "clear", "alliances": [], "betrayers": set(), "anon_used": set(),
         "blocked_locations": set(), "elim_order": [], "duels": [], "chats": [],
-        "bounty_pid": None, "bounty_claimed_this_round": False, "mana_surge": False, "quiet_night": False,
+        "bounty_pid": None, "bounty_claimed_this_round": False, "mana_surge": False, "quiet_night": False, "np_casts": 0,
         "logs": [{"text": f"🌸 {title}{name} 開設了房間（房號：{code}）！", "kind": "phase"}],
     }
     SID_TO_ROOM[request.sid] = (code, pid); join_room(code)
@@ -2067,9 +2131,17 @@ def on_night_action(data):
     elif act == "scout":
         st.night_action = "scout"
         others = [s for s in r["states"].values() if s.alive and s.pid != pid and (st.team is None or s.team != st.team)]
+        fog_fail = (
+            st.master["id"] not in ("wodime", "elmelloi2", "soujuurou")
+            and not st.has_outer_realm
+            and (
+                (weather == "fog" and random.random() < 0.50)
+                or (weather == "fireworks" and random.random() < 0.15)
+            )
+        )
         if not others: emit("private_msg", {"title": "🔭 夜間偵察", "body": "今晚周圍一片寂靜，沒有可偵察的對手。"})
-        elif st.master["id"] != "wodime" and st.master["id"] != "elmelloi2" and st.master["id"] != "soujuurou" and weather == "fog" and not st.has_outer_realm and random.random() < 0.50:
-            emit("private_msg", {"title": "🌫️ 夜間偵察失敗", "body": "濃霧太厚，你在黑夜中失去了目標的蹤影！"})
+        elif fog_fail:
+            emit("private_msg", {"title": "🎆 偵察受阻", "body": "煙火與濃霧交錯，你在夜色中失去了目標的蹤影！"})
         else:
             if st.master["id"] == "wodime": st.mp = min(st.max_mp, st.mp + 8)
             t = random.choice(others)
@@ -2289,9 +2361,21 @@ def on_leave_room_req(data):
 @socketio.on("disconnect")
 def on_disconnect():
     info = SID_TO_ROOM.pop(request.sid, None)
-    if info and info[0] in ROOMS:
-        for m in ROOMS[info[0]]["members"]:
-            if m["pid"] == info[1]: m["sid"] = None
+    if not info: return
+    code, pid = info
+    r = ROOMS.get(code)
+    if not r: return
+    for m in r["members"]:
+        if m["pid"] == pid:
+            m["sid"] = None
+    if r.get("host_pid") == pid:
+        next_host = next((m for m in r["members"] if not m["is_ai"] and m["sid"]), None)
+        if next_host:
+            r["host_pid"] = next_host["pid"]
+            r["host_name"] = next_host["name"]
+            add_log(code, f"👑 房主離線，已自動將房主移交給 {next_host['name']}。", "info")
+            sync_room(code)
+            emit_lobby_list()
 
 if __name__ == "__main__":
     socketio.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8080)))
